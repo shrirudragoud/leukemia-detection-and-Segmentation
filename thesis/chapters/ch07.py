@@ -1,0 +1,283 @@
+"""Chapter 7: attention-based classification of frozen foundation-model features and session-aware detection (blocks 5 and 6)."""
+from core import CITATION_NEEDED as CN, chapter
+import math
+
+from data import ABL, CELLS, CL, CURVE, CV, CVCFG, DS, EMB, FOLD, G01, G01CFG, LEAK, TEST, XAI, ci, f1, f2, f3, pct
+
+FIG = "paper/figures/"
+THS = "thesis/figures/"
+RES = "results_for_paper/figs/"
+
+
+@chapter(7, "Attention-Based Classification and Session-Aware Detection")
+def ch7(d):
+    pool, pci = CV["pooled"], CV["pooled_ci"]
+    cm = pool["confusion"]
+    pf = CV["per_fold"]
+    n_img = CV["n_images"]
+    errors = sum(cm[i][j] for i in range(4) for j in range(4) if i != j)
+    recall = pool["per_class_recall"]
+    prec = [cm[c][c] / sum(cm[r][c] for r in range(4)) for c in range(4)]
+    A, B, C = LEAK["A_schemes"], LEAK["B_random_block_purge"], LEAK["C_contiguous_gap"]
+    ab = {x["variant"][0]: x for x in ABL["rows"]}
+    secs = sum(p["seconds"] for p in pf)
+    g_pool = G01["pooled"]
+    g_fold = [p["test"]["balanced_accuracy"] for p in G01["per_fold"]]
+    f_fold = [p["test"]["balanced_accuracy"] for p in pf]
+    cal_mean = sum(f["test_calibrated"]["ece"] for f in FOLD) / 5
+    temps = [f["temperature"] for f in FOLD]
+    per_fold_min = ", ".join("%.1f" % (p["seconds"] / 60) for p in pf)
+    final_loss = sum(f["history"][-1]["train_loss"] for f in FOLD) / 5
+    eps = 0.1
+    floor = -((1 - eps + eps / 4) * math.log(1 - eps + eps / 4) + 3 * (eps / 4) * math.log(eps / 4))
+
+    # ------------------------------------------------------------------ 7.1
+    d.sec("Overview and related work")
+    d.p("The final blocks of the system turn the isolated cell crops into a decision for the image. Training a deep network from scratch on a few thousand images is unreliable, so transfer learning "
+        "from a source task is the usual way to obtain good features [@pan2010]. How well features transfer depends on the architecture and on the source data [@kornblith2019]. Vision transformers "
+        "[@dosovitskiy2021] trained by self-supervision [@caron2021; @oquab2024] provide general features without labels, and DinoBloom continues such training on a large collection of "
+        "single-cell images from hematology [@koch2024]. The simplest reproducible use of such a model is to keep it frozen, compute one embedding per cell and train a small head on top.")
+    d.p("An image of a smear contains several cells but has only one label, which is a multiple-instance problem. Attention-based pooling weights the instances and forms an image-level representation "
+        "whose size does not depend on the number of instances [@ilse2018]. Low-rank adaptation (LoRA) allows the encoder itself to be adapted with few additional parameters [@hu2022]. "
+        "The proposal of this project names a recurrent network trained by fractional-order back-propagation through time (FBPTAT) as the classifier "
+        f"{CN}.")
+    d.p("The reliability of the reported accuracy depends as much on the evaluation as on the model. Data leakage is a documented cause of overoptimistic results in machine-learning-based science "
+        "[@kapoor2023], and failures of evaluation are common in medical imaging [@varoquaux2022; @roberts2021]. Classifiers can rely on shortcuts that correlate with the label in a dataset but have no "
+        "relation to the disease [@geirhos2020; @degrave2021]. Blocked cross-validation is the recognised remedy where observations are dependent [@roberts2017], and a leakage-aware benchmark has "
+        "been reported for leukemia detection [@albzour2026]. For the dataset used here, no patient identifiers are available, so the group structure has to be inferred.")
+    d.p("In this chapter, we report an attention-based classifier on frozen DinoBloom-S features of isolated cells, evaluated with contiguous session-aware folds that carry an embargo, together with a shortcut audit, "
+        "a calibration of the output probabilities and a comparison with an adapted encoder. The FBPTAT network of the proposal was not implemented in this work, and no result for it is reported.")
+
+    # ------------------------------------------------------------------ 7.2
+    d.sec("Design and operation")
+    d.sub("Session groups and folds")
+    d.p("The images of each class are numbered in the order of capture. Images with adjacent numbers have more similar backgrounds than random pairs of the same class (Chapter 3), so they probably originate from the same slide "
+        "or session. The images of each class are sorted by number and cut into five consecutive stretches. Fold *k* uses the *k*-th stretch of every class as the test set and the stretch two positions later as the validation set. "
+        "Training images that are too close to a held-out image are removed, as given in Equation {E:embargo}.")
+    d.eq("embargo", r"\text{remove training image } i \iff \exists\, j\in\mathcal{H}_c:\ |n_i-n_j|\le \delta,\qquad \delta=37")
+    d.p("where *n*~i~ is the capture number of image *i*, 𝓗~c~ is the set of test and validation images of the same class *c* and δ is the embargo. Duplicate files are kept in the same group. "
+        f"Blocks of 37 consecutive numbers form {CV['n_groups']} groups, which serve as the units of the bootstrap. The sizes of the sets are given in Table {{T:folds}}.")
+    d.tab("folds", "Number of images in the training, validation and test sets of each fold of the headline model.",
+          ["Fold", "Training", "Validation", "Test"],
+          [[str(p["fold"] + 1), str(p["split"]["n_train_images"]), str(p["split"]["n_val_images"]), str(p["split"]["n_test_images"])] for p in pf],
+          widths=[1, 1.4, 1.4, 1.4], align=["center"] * 4, src=["docs/results/cv_dinobloom_s_frozen_mil.json"])
+    d.sub("Classifier")
+    d.p("Each cell crop of 112 × 112 pixels is normalised with the ImageNet mean and standard deviation inside the encoder and converted by the frozen DinoBloom-S encoder, a vision transformer with a patch size of 14 pixels, "
+        "into an embedding **h**~k~ of 384 numbers. The embeddings are computed once and stored. The head projects each embedding to 256 hidden units and weights the cells by gated attention, as given in Equation {E:attn}.")
+    d.eq("attn", r"\begin{aligned}z_k&=\mathrm{GELU}(Wh_k+b),\\ a_k&=\frac{\exp\{\mathbf{w}^{\top}[\tanh(Vz_k)\odot\sigma(Uz_k)]\}}{\sum_{j=1}^{K}\exp\{\mathbf{w}^{\top}[\tanh(Vz_j)\odot\sigma(Uz_j)]\}}\end{aligned}")
+    d.p("where *K* is the number of cells of the image, *W*, *V*, *U*, **w** and *b* are learned parameters, σ is the logistic function and ⊙ is the element-wise product. The weights *a*~k~ add up to 1 over the valid "
+        "cells of the image. The image representation and the class probabilities follow from Equation {E:bag}.", noindent=True)
+    d.eq("bag", r"\mathbf{b}=\sum_{k=1}^{K}a_k\,z_k,\qquad \hat{\mathbf{p}}=\operatorname{softmax}(C\,\mathbf{b})")
+    d.p("where *C* is the linear classification layer with four outputs. Because the weights sum to 1, the representation does not grow with the number of cells, which differs strongly between the classes. "
+        "The head has 165,509 trainable parameters, and the encoder is not changed. The settings of the training are listed in Table {T:train_par}.", noindent=True)
+    tr = CVCFG["train"]
+    d.tab("train_par", "Parameters of the headline model.",
+          ["Parameter", "Value", "Unit"],
+          [["Input size of the encoder", "112 × 112", "pixels"], ["Embedding dimension", "384", "-"], ["Hidden units of the head", "256", "-"], ["Attention dimension", "128", "-"],
+           ["Dropout", "0.2", "-"], ["Trainable parameters", f"{FOLD[0]['trainable_params']:,}", "-"],
+           ["Optimiser", "AdamW", "-"], ["Learning rate of the head", f"{tr['lr_head']:g}", "-"], ["Weight decay", "0.05", "-"], ["Batch size", f"{tr['batch_size']}", "images"],
+           ["Warm-up", "10", "% of the steps"], ["Maximum number of epochs", f"{tr['epochs']}", "epochs"], ["Patience of early stopping", f"{tr['patience']}", "epochs"],
+           ["Label smoothing", "0.1", "-"], ["Gradient clipping", "1.0", "norm"], ["Cells per image during training", "at most 24", "cells"], ["Cells per image during evaluation", "at most 64", "cells"],
+           ["Random seed", f"{tr['seed']}", "-"], ["Device", f"{tr['device'].upper()}", "-"]],
+          widths=[4, 1.6, 1.6], align=["left", "center", "left"], src=["docs/results/cv_dinobloom_s_frozen_mil_config.json", "src/leukemia_ml/config.py"])
+    d.sub("Training objective")
+    d.p("The loss is the cross-entropy with label smoothing and class weights, as given in Equation {E:loss}.")
+    d.eq("loss", r"\mathcal{L}=-\sum_{c=1}^{4}w_c\,\tilde y_c\log\hat p_c,\qquad \tilde y_c=(1-\varepsilon)\,y_c+\frac{\varepsilon}{4},\quad w_c\propto\sqrt{\frac{N}{4\,n_c}}")
+    d.p("where *y*~c~ is the one-hot label, ε = 0.1 is the smoothing, *n*~c~ is the number of training images of class *c*, *N* is their total and the weights are normalised to a mean of 1. The inverse-square-root weighting compensates "
+        "for the unequal class sizes without over-weighting the smallest class. The learning rate rises linearly during the warm-up and then decays along a cosine, as given in Equation {E:lr}.", noindent=True)
+    d.eq("lr", r"\eta(t)=\begin{cases}\eta_0\,\dfrac{t+1}{t_w}, & t<t_w\\[6pt] \dfrac{\eta_0}{2}\Bigl[1+\cos\Bigl(\pi\,\dfrac{t-t_w}{t_{\mathrm{tot}}-t_w}\Bigr)\Bigr], & t\ge t_w\end{cases}")
+    d.p("where *t* is the step, *t*~w~ is the number of warm-up steps, *t*~tot~ is the total number of steps of the 30-epoch budget and η~0~ is the peak learning rate. Training stops when the validation macro-F1 has not improved for eight epochs, "
+        "and the weights of the best epoch are kept.", noindent=True)
+    d.sub("Calibration")
+    d.p("The probabilities are calibrated by temperature scaling [@guo2017], in which the logits **z** are divided by a single temperature *T* that is fitted on the validation stretch by minimising the negative log-likelihood, "
+        "as given in Equation {E:temp}. The calibration quality is measured by the expected calibration error (ECE) of Equation {E:ece}.")
+    d.eq("temp", r"\hat{\mathbf{p}}=\operatorname{softmax}(\mathbf{z}/T)")
+    d.eq("ece", r"\mathrm{ECE}=\sum_{b=1}^{15}\frac{n_b}{N}\,\bigl|\mathrm{acc}_b-\mathrm{conf}_b\bigr|")
+    d.p("where the predictions are grouped into 15 equal-width bins of confidence, *n*~b~ is the number of predictions in bin *b*, and acc~b~ and conf~b~ are their accuracy and mean confidence.", noindent=True)
+    d.sub("Statistical evaluation")
+    d.p("Balanced accuracy is the mean of the per-class recalls and is the primary measure, because the classes are unequal [@sokolova2009]. Macro-F1 is the mean over the classes of the harmonic mean of "
+        "precision and recall. The one-vs-rest area under the receiver operating characteristic curve (AUROC), the sensitivity and the specificity of the benign-versus-malignant decision, in which the "
+        "Early, Pre and Pro classes count as positive, and the calibration error are also reported. All measures are computed from the out-of-fold predictions of the five folds pooled. "
+        "A 95% confidence interval (CI) comes from a cluster bootstrap that resamples whole groups [@efron1979; @field2007] with 1000 resamples, and paired comparisons use the same resampling for both variants "
+        "with Holm's correction [@holm1979].")
+    d.sub("Adaptation of the encoder")
+    d.p("To test whether adapting the encoder improves the result, low-rank adapters [@hu2022] were inserted into the query-key-value and output projections of every attention block of the encoder, as given in Equation {E:lora}.")
+    d.eq("lora", r"W'=W+\frac{\alpha}{r}\,B\,A,\qquad A\in\mathbb{R}^{r\times d_{\mathrm{in}}},\ \ B\in\mathbb{R}^{d_{\mathrm{out}}\times r}")
+    d.p(f"where *W* is the frozen weight matrix, *A* and *B* are the trained matrices, *r* = 8 is the rank and α = 16 the scale. *B* is initialised with zeros, so that the adapted model equals the pretrained one at the start. "
+        f"The head, the adapters and the encoder were trained with the learning rates {G01CFG['train']['lr_head']:g}, {G01CFG['train']['lr_lora']:g} and {G01CFG['train']['lr_encoder']:g}, "
+        f"for at most {G01CFG['train']['epochs']} epochs with a patience of {G01CFG['train']['patience']}, with augmentation by flips, rotations, scale jitter, stain-colour jitter and grey-scale conversion, on a GPU.", noindent=True)
+
+    # ------------------------------------------------------------------ 7.3
+    d.sec("Results")
+    d.sub("Headline result")
+    d.p(f"The headline result for the {n_img} images, with every image tested once by a model that did not train on it, is listed in Table {{T:headline}}.")
+    d.tab("headline", "Headline result of the frozen DinoBloom-S encoder with the attention head on isolated, neutralised cell crops. Out-of-fold predictions of the five contiguous folds (embargo 37) are pooled; the interval is a 95% cluster-bootstrap interval over groups.",
+          ["Metric", "Pooled", "95% CI", "Per-fold mean ± SD"],
+          [["Balanced accuracy", f3(pool["balanced_accuracy"]), ci(pci["balanced_accuracy"]), f"{f3(CV['per_fold_mean']['balanced_accuracy'])} ± {f3(CV['per_fold_sd']['balanced_accuracy'])}"],
+           ["Macro-F1", f3(pool["macro_f1"]), ci(pci["macro_f1"]), f"{f3(CV['per_fold_mean']['macro_f1'])} ± {f3(CV['per_fold_sd']['macro_f1'])}"],
+           ["AUROC (one-vs-rest)", f3(pool["auroc_ovr"]), "-", f"{f3(CV['per_fold_mean']['auroc_ovr'])} ± {f3(CV['per_fold_sd']['auroc_ovr'])}"],
+           ["Sensitivity (malignant versus benign)", f3(pool["sensitivity"]), "-", "-"],
+           ["Specificity (malignant versus benign)", f3(pool["specificity"]), "-", "-"],
+           ["ECE before calibration (per-fold mean)", "-", "-", f"{f3(CV['per_fold_mean']['ece'])} ± {f3(CV['per_fold_sd']['ece'])}"],
+           ["ECE after temperature scaling (pooled)", f3(pool["ece"]), "-", "-"]],
+          widths=[4, 1.3, 2, 2.4], align=["left", "center", "center", "center"], src=["docs/results/cv_dinobloom_s_frozen_mil.json"])
+    d.p(f"The pooled confusion matrix and the balanced accuracy of each fold are shown in Figure {{F:cm}}.")
+    d.fig("cm", FIG + "fig_confusion.png", "(a) Pooled out-of-fold confusion matrix of the headline model (counts; rows are the true classes). (b) Balanced accuracy of each of the five folds.",
+          13.0, src=["docs/results/cv_dinobloom_s_frozen_mil.json", "scripts/make_figures.py"])
+    d.p(f"The headline model reaches a balanced accuracy of {f3(pool['balanced_accuracy'])} (95% CI {ci(pci['balanced_accuracy'])}), and {errors} of the {n_img} images ({pct(errors / n_img)}%) are misclassified (Figure {{F:cm}}a). "
+        f"The balanced accuracy of the folds ranges from {f3(min(f_fold))} to {f3(max(f_fold))} (Figure {{F:cm}}b). The most frequent confusions are Pre called Early ({cm[2][1]} images), Pre called Pro ({cm[2][3]}) and Early called "
+        f"Benign ({cm[1][0]}), so the errors fall mostly between neighbouring maturation stages. The per-class measures are listed in Table {{T:perclass}}.")
+    d.tab("perclass", "Per-class measures of the headline model on the pooled out-of-fold predictions (one-vs-rest AUROC and average precision for the probabilities).",
+          ["Class", "Images", "Recall", "Precision", "AUROC", "Average precision"],
+          [[CL[c], str(sum(cm[c])), f3(recall[c]), f3(prec[c]), f3(CURVE[CL[c]]["auroc"]), f3(CURVE[CL[c]]["auprc"])] for c in range(4)],
+          widths=[1.2, 1, 1.2, 1.2, 1.2, 1.6], align=["left", "center", "center", "center", "center", "center"],
+          src=["docs/results/cv_dinobloom_s_frozen_mil.json", "docs/results/curve_summary.json"])
+    d.p("The curves from which AUROC and average precision are computed are shown in Figure {F:roc}.")
+    d.fig("roc", FIG + "fig_roc_pr.png", "Discrimination of each class from the other three on the pooled out-of-fold predictions. (a) Receiver operating characteristic curves. (b) Precision-recall curves.",
+          13.0, src=["docs/results/curve_summary.json", "scripts/make_figures.py"])
+    d.p(f"Figure {{F:roc}} shows that all curves hug the upper left corner. The Pre class is the weakest (AUROC {f3(CURVE['Pre']['auroc'])}) and the Pro class the strongest ({f3(CURVE['Pro']['auroc'])}), in agreement with the "
+        "confusion matrix. These values describe this dataset under this protocol and are not a promise for other laboratories.")
+    d.sub("Training behaviour")
+    d.p("The training of the head in the five folds is shown in Figure {F:training}.")
+    d.fig("training", FIG + "fig_training.png", "Training of the attention head in each of the five folds. (a) Training loss. (b) Validation balanced accuracy. (c) Learning rate by epoch.",
+          14.0, src=["docs/results/cv_run/fold0/train_log.jsonl", "scripts/make_figures.py"])
+    d.p(f"The loss falls within a few epochs and flattens near {final_loss:.2f} (Figure {{F:training}}a). With label smoothing of 0.1 over four classes, the smallest attainable value of the loss without class weights is {floor:.2f}, so the head has essentially converged. "
+        f"Training stopped after {', '.join(str(p['epochs']) for p in pf)} epochs in the five folds, when the validation macro-F1 had not improved for eight epochs, and the validation balanced accuracy fluctuates "
+        "within a band (Figure {F:training}b), which is why the weights of the best epoch are kept.")
+    d.sub("Calibration")
+    d.p("The calibration of the probabilities after temperature scaling is shown in Figure {F:rel}, and the values for each fold are listed in Table {T:calib}.")
+    d.fig("rel", FIG + "fig_reliability.png", "Calibration of the temperature-scaled probabilities on the pooled out-of-fold predictions. (a) Reliability diagram: observed accuracy against mean confidence in ten confidence bins. (b) Histogram of the confidence of correct and incorrect predictions (logarithmic scale).",
+          13.0, src=["docs/results/cv_run/predictions.csv", "scripts/make_figures.py"])
+    d.tab("calib", "Temperature and expected calibration error of each fold before and after temperature scaling.",
+          ["Fold", "Temperature *T*", "ECE before", "ECE after"],
+          [[str(k + 1), f3(FOLD[k]["temperature"]), f3(FOLD[k]["test"]["ece"]), f3(FOLD[k]["test_calibrated"]["ece"])] for k in range(5)]
+          + [["Mean", f3(sum(temps) / 5), f3(CV["per_fold_mean"]["ece"]), f3(cal_mean)]],
+          widths=[1.2, 1.8, 1.6, 1.6], align=["center"] * 4, src=["docs/results/cv_run/fold0/metrics.json (and folds 1 to 4)"])
+    d.p(f"The fitted temperatures range from {min(temps):.2f} to {max(temps):.2f}. A temperature below 1 means that the raw probabilities were under-confident, and scaling lowered the mean calibration error of the folds from "
+        f"{f3(CV['per_fold_mean']['ece'])} to {f3(cal_mean)} (Table {{T:calib}}). The pooled error after scaling is {f3(pool['ece'])} (Figure {{F:rel}}a). Correct predictions are concentrated at confidences close to 1, whereas wrong "
+        "predictions are spread over lower confidences (Figure {F:rel}b). The temperature was fitted on one dataset, and the calibration must be checked again for any new data.")
+    d.sub("Dependence on the number of cells")
+    d.p("Whether images with few detected cells are harder, and how concentrated the attention is, is shown in Figure {F:cells}.")
+    d.fig("cells", FIG + "fig_cells.png", "(a) Accuracy of the headline model by the number of cells found in the image (n is the number of images). (b) Distribution of the largest attention weight in an image, by class.",
+          13.0, src=["docs/results/cells_summary.json", "scripts/make_figures.py"])
+    cs = CELLS
+    d.p(f"Images in which the pipeline found one to three cells are classified correctly in {pct(cs['acc'][0])}% of the cases (n = {cs['n'][0]}), against {pct(cs['acc'][2])}% for six to eight cells (n = {cs['n'][2]}) and "
+        f"{pct(cs['acc'][3])}% for nine to twelve cells (n = {cs['n'][3]}) (Figure {{F:cells}}a). The cause was not investigated: images with few cells give the model less evidence to pool, and the segmentation may have missed cells. "
+        "The Pre class, which has many cells per image, has the smallest largest-attention weights (Figure {F:cells}b).")
+    d.sub("Attention and saliency")
+    d.p("The attention of the head for one correctly classified image of each class is shown in Figure {F:attn}.")
+    d.fig("attn", FIG + "fig_attention.png", "Attention of the headline model for one correctly classified test image of each class (fold 1). Left: the most-attended cell. Right: attention weight of each cell, in descending order, with the uniform weight as a dashed line.",
+          7.5, src=["docs/results/xai_summary.json", "scripts/analysis_xai.py", "scripts/crop_xai_fig.py"])
+    xa = XAI["attention"]
+    dl = XAI["deletion"]
+    d.p(f"In the examples of Figure {{F:attn}}, a few cells carry most of the weight in images with few cells and the weight is spread more evenly in the image with many cells. Over the {xa['n_images']} test images of fold 1 with at least three cells, "
+        f"the normalised entropy of the attention was {xa['normalised_entropy_mean']:.2f} on average (1 for uniform attention), the largest weight was {xa['top_attention_over_uniform_mean']:.2f} times the uniform weight, and the "
+        f"correlation of the attention with the cell area was weak and inconsistent (mean Spearman correlation {xa['attention_area_spearman_mean']:.2f}, standard deviation {xa['attention_area_spearman_sd']:.2f} between images). "
+        "The attention is therefore broad and mildly selective, and it does not simply favour large cells. It describes how the model weights the cells and is not evidence that these cells are causally relevant.")
+    d.p(f"Gradient-weighted class activation maps [@selvaraju2017] were also computed and checked with the randomisation tests recommended in [@adebayo2018]. The maps of the frozen encoder were nearly uniform over the cell, and in the deletion test "
+        f"the removal of the pixels ranked most salient lowered the mean probability of the true class from {dl['cam_mean'][0]:.2f} to {dl['cam_mean'][4]:.2f}, whereas the removal of random pixels lowered it to {dl['random_mean'][4]:.2f}; a faithful map should give the "
+        "opposite order. These maps were therefore not used.")
+    d.sub("Embedding map")
+    d.p(f"The structure of the embeddings is visualised in Figure {{F:embed}}, in which the image embeddings are projected to two dimensions by t-distributed stochastic neighbour embedding (t-SNE) {CN}.")
+    d.fig("embed", FIG + "fig_embedding.png", "Two-dimensional t-SNE projection of the image embeddings of the frozen encoder (mean over the cells of an image, after reduction to 50 principal components). (a) Coloured by class. (b) Coloured by the capture-order segment.",
+          13.0, src=["docs/results/embedding_summary.json", "scripts/make_embedding_fig.py"])
+    d.p(f"The Benign images form compact groups that lie apart from the others, whereas the Early, Pre and Pro images occupy neighbouring regions that overlap in places (Figure {{F:embed}}a). The silhouette coefficient of the class labels "
+        f"in the space of 50 principal components is {EMB['silhouette_class_pca50']:.2f}, which is low, so the classes are not well-separated clusters. The capture-order segments are mixed over most regions (Figure {{F:embed}}b), "
+        f"with a silhouette coefficient of {EMB['silhouette_segment_pca50']:.2f}. A two-dimensional projection cannot exclude session information in other directions of the embedding space.")
+    d.sub("What the classifier relies on")
+    d.p("Five versions of the input were compared with a faster probe, in which the embeddings of the cells of an image are averaged and a multinomial logistic regression is fitted, with three rotations of the fold boundaries. "
+        f"Variant A is the isolated, neutralised cell used by the headline model, so its value ({f3(ab['A']['balanced_accuracy'])}) differs from the headline value ({f3(pool['balanced_accuracy'])}), which uses the attention head. "
+        "The result is listed in Table {T:ablation} and plotted in Figure {F:ablation}.")
+    d.tab("ablation", "Effect of the input representation on balanced accuracy for a frozen DinoBloom-S encoder and a logistic head (five contiguous folds, embargo 37, three rotations). Differences are paired against variant A and the p value is Holm-adjusted over the four comparisons.",
+          ["Variant", "Balanced accuracy", "95% CI", "Difference from A (95% CI)", "p (Holm)"],
+          [[x["variant"], f3(x["balanced_accuracy"]), ci(x["balanced_accuracy_ci"]),
+            "-" if "vs_reference" not in x else f"{x['vs_reference']['diff']:+.3f} ({x['vs_reference']['lo']:+.3f}, {x['vs_reference']['hi']:+.3f})",
+            "-" if "vs_reference" not in x else f3(x["vs_reference"]["p_holm"])] for x in ABL["rows"]],
+          widths=[4.2, 1.2, 1.8, 2.4, 1], align=["left", "center", "center", "center", "center"], src=["docs/results/ablation_sources_contiguous.json"])
+    d.fig("ablation", FIG + "fig_ablation.png", "Balanced accuracy of the five input variants A to E with 95% cluster-bootstrap intervals over session groups (contiguous folds, embargo 37).",
+          10.5, src=["docs/results/ablation_sources_contiguous.json", "scripts/make_figures.py"])
+    dB, dC, dD = (ab[k]["vs_reference"] for k in "BCD")
+    d.p(f"Removing the stain colour (variant B) lowers the balanced accuracy by {abs(dB['diff']):.3f}, so colour contributes a measurable but small part (Table {{T:ablation}}). Letting the model see the background, after stain normalisation (C) or raw (D), "
+        f"raises it by {dC['diff']:.3f} and {dD['diff']:.3f}, and both differences are statistically clear (Holm-adjusted p = {f3(dC['p_holm'])}, the smallest value possible with 1000 resamples). The hand-made shape, texture and curvature features "
+        f"alone (E) reach {f3(ab['E']['balanced_accuracy'])}, well below every encoder-based variant (Figure {{F:ablation}}). The background therefore gives extra accuracy that has nothing to do with the cells, which is why the headline model is deliberately not given it.")
+    d.sub("Evaluation design")
+    sch = {(a["scheme"], a["features"]): a for a in A}
+    rb, ct = sch[("random 37-image blocks", "DinoBloom-S")], sch[("contiguous folds, embargo 37", "DinoBloom-S")]
+    d.p("If neighbouring images leak information, removing the training images near the test images must lower the accuracy more than removing the same number of training images at random. This was tested for random-block folds "
+        "and for contiguous folds with an increasing gap, as listed in Tables {T:purge} and {T:gap} and shown in Figure {F:leak}.")
+    d.tab("purge", "Random-block folds: training images within the purge distance of a test image are removed and compared with the removal of the same number of images at random (balanced accuracy, mean over five folds and two fold seeds).",
+          ["Purge distance", "Training images", "Purged", "Random removal"],
+          [[str(b["embargo"]), f"{b['train_size']:.0f}", f3(b["purged"]), f3(b["random_same_size"])] for b in B],
+          widths=[1.6, 1.6, 1.4, 1.6], align=["center"] * 4, src=["docs/results/leakage_analysis.json", "scripts/analysis_leakage.py"])
+    d.tab("gap", "Contiguous folds with an increasing gap between the training images and the test segment, compared with random removal of the same number of images (balanced accuracy, mean over five folds, one run per setting).",
+          ["Gap", "Training images", "Encoder, gap", "Encoder, random", "Hand-made, gap", "Hand-made, random"],
+          [[str(x["embargo"]), f"{x['n']:.0f}", f3(x["dino"]), f3(x["dino_rand"]), f3(x["hand"]), f3(x["hand_rand"])] for x in C],
+          widths=[1, 1.4, 1.4, 1.5, 1.5, 1.6], align=["center"] * 6, src=["docs/results/leakage_analysis.json", "scripts/analysis_leakage.py"])
+    d.fig("leak", FIG + "fig_leakage.png", "Dependence of accuracy on proximity in capture number. (a) Random-block folds: purging (solid) against random removal (dashed). (b) Contiguous folds: increasing gap (solid) against random removal (dashed), for DinoBloom-S features and for hand-made features.",
+          14.0, src=["docs/results/leakage_analysis.json", "scripts/make_figures.py"])
+    d.p(f"With random-block folds, purging the training images within a distance of {B[2]['embargo']} capture numbers gives {f3(B[2]['purged'])}, whereas removing the same number at random gives {f3(B[2]['random_same_size'])}; at a distance of "
+        f"{B[3]['embargo']}, the values are {f3(B[3]['purged'])} and {f3(B[3]['random_same_size'])} (Table {{T:purge}}). With contiguous folds, a gap of {C[4]['embargo']} gives {f3(C[4]['dino'])} against {f3(C[4]['dino_rand'])} for the encoder features and {f3(C[4]['hand'])} against "
+        f"{f3(C[4]['hand_rand'])} for the hand-made features (Table {{T:gap}}). At a gap of {C[5]['embargo']}, the training sets are small, and even random removal lowers the accuracy ({f3(C[5]['dino_rand'])}), so this setting does not isolate "
+        f"proximity. Under the same classifier, random blocks give {f3(rb['balanced_accuracy'])} and contiguous folds with the embargo of 37 give {f3(ct['balanced_accuracy'])}. Nearby images thus carry class-relevant information, and the hand-made features depend on "
+        "proximity more than the encoder features do. The analyses are single runs without confidence intervals, so they show a consistent pattern and not precise estimates.")
+    d.sub("Adaptation of the encoder")
+    d.p("The low-rank adaptation of the encoder (run g01) was trained on a GPU with the same five folds. The comparison with the frozen encoder is listed in Table {T:ft} and shown in Figure {F:ft_models}.")
+    d.tab("ft", "Frozen encoder against low-rank adaptation under the same five contiguous folds (embargo 37).",
+          ["Model", "Balanced accuracy", "95% CI", "Macro-F1", "AUROC", "Sensitivity", "Specificity"],
+          [["Frozen DinoBloom-S with attention head (headline)", f3(pool["balanced_accuracy"]), ci(pci["balanced_accuracy"]), f3(pool["macro_f1"]), f3(pool["auroc_ovr"]), f3(pool["sensitivity"]), f3(pool["specificity"])],
+           ["DinoBloom-S with low-rank adaptation (g01)", f3(g_pool["balanced_accuracy"]), ci(G01["pooled_ci"]["balanced_accuracy"]), f3(g_pool["macro_f1"]), f3(g_pool["auroc_ovr"]), f3(g_pool["sensitivity"]), f3(g_pool["specificity"])]],
+          widths=[3.6, 1.2, 1.7, 1.1, 1.1, 1.2, 1.2], align=["left"] + ["center"] * 6, src=["results_for_paper/g01_lora_dinobloom_s/cv_summary.json", "docs/results/cv_dinobloom_s_frozen_mil.json"])
+    d.fig("ft_models", THS + "c_models.png", "Frozen encoder (headline) against low-rank adaptation (g01). (a) Recall per class. (b) Balanced accuracy of each fold.",
+          13.0, src=["results_for_paper/g01_lora_dinobloom_s/cv_summary.json", "docs/results/cv_dinobloom_s_frozen_mil.json", "thesis/scripts/make_charts.py"])
+    d.p("The training curves of the adapted model in the five folds and its pooled confusion matrix are shown in Figures {F:ft_curves} and {F:ft_cm}.")
+    d.fig("ft_curves", RES + "FT-CURVES.png", "Training curves of the low-rank adaptation in the five folds: training loss, validation macro-F1 (star: best epoch) and learning rate.",
+          14.0, src=["results_for_paper/g01_lora_dinobloom_s/fold0_train_log.jsonl (folds 0 to 4)", "scripts/make_ft_figures.py"])
+    d.fig("ft_cm", RES + "FT-CM.png", "Pooled out-of-fold confusion matrix of the low-rank adaptation (g01).",
+          8.0, src=["results_for_paper/g01_lora_dinobloom_s/cv_summary.json", "scripts/make_ft_figures.py"])
+    gcm = g_pool["confusion"]
+    d.p(f"The adapted model is lower in every fold, by {100 * min(a - b for a, b in zip(f_fold, g_fold)):.1f} to {100 * max(a - b for a, b in zip(f_fold, g_fold)):.1f} percentage points, and {100 * (pool['balanced_accuracy'] - g_pool['balanced_accuracy']):.1f} percentage points lower when pooled (Figure {{F:ft_models}}b). "
+        f"The recall of the Benign and Pro classes is almost unchanged ({g_pool['per_class_recall'][0]:.3f} and {g_pool['per_class_recall'][3]:.3f}), whereas it falls from {recall[1]:.3f} to {g_pool['per_class_recall'][1]:.3f} for the Early class and from "
+        f"{recall[2]:.3f} to {g_pool['per_class_recall'][2]:.3f} for the Pre class (Figure {{F:ft_models}}a). The additional errors are mostly Early and Pre images called Pro ({gcm[1][3]} and {gcm[2][3]}) and Pre images called Benign ({gcm[2][0]}) (Figure {{F:ft_cm}}). "
+        "The training curves (Figure {F:ft_curves}) show normal learning in all folds, so the lower accuracy is not caused by a failed run.")
+    d.p("Two explanations are possible, and neither was tested: the frozen encoder already contains the information that is needed, or the adapters learned cues that are specific to a session and do not hold across the embargo boundary. "
+        "Only one of the eight fine-tuning configurations that were prepared was run to completion within the available compute, so the result cannot show whether the lower accuracy is caused by the adaptation method, by the encoder or by the settings.")
+
+    # ------------------------------------------------------------------ 7.4
+    d.sec("Implementation and measurement")
+    d.p("The classifier is implemented in Python with PyTorch [@paszke2019] and the model library timm [@wightman2019]; the optimiser is AdamW [@loshchilov2019], which decouples the weight decay from the gradient update of Adam [@kingma2015], "
+        "and the audit and the logistic probes use scikit-learn [@pedregosa2011]. The weights of DinoBloom-S are loaded from the openly released checkpoint [@koch2024]. Training with a frozen encoder runs on a CPU, because the embeddings of the cells are "
+        f"computed once: the five folds together took {secs / 60:.0f} minutes ({per_fold_min} minutes per fold). The low-rank adaptation ran on a GPU session of the Kaggle platform with mixed precision "
+        f"and took {sum(p['seconds'] for p in G01['per_fold']) / 60:.0f} minutes for the five folds. The software is covered by {TEST['passed']} automated tests, which passed with {TEST['failed']} failures; they include a test that an interrupted and resumed training of the frozen model is identical to an uninterrupted one.")
+    d.p("Single images can be classified through a command-line interface that runs the complete chain, from the raw image to the class, the probability of each class, the probability of a malignant class and the attention weight of each cell. "
+        "It requires the stored weights of the head and the weight file of DinoBloom-S. The graphical user interface of the project (block 7 of Figure {F:blocks}) was developed separately and is not described here; it presents "
+        "the result of the same chain to the user, and this document describes the quantities that the chain provides. The system is a research prototype and not a medical device.")
+    d.p(f"The measured behaviour agrees with the design in two respects. The calibration error falls as expected after temperature scaling ({f3(CV['per_fold_mean']['ece'])} to {f3(cal_mean)}), and the isolation of the cells removes the background shortcut that the audit "
+        "of Chapter 5 detected. The measured accuracy cannot be compared with a simulation, because there is none; it is bounded by the limits of the evaluation, which are stated in Section 7.5.")
+
+    # ------------------------------------------------------------------ 7.5
+    d.sec("Comparison with existing work")
+    d.p("Table {T:cmp} places the measured results next to the classification approaches that are listed in the project proposal. The accuracies of the cited approaches are quoted from the proposal, their sources could not be "
+        "identified, and their datasets and evaluation protocols are not known. They are therefore not comparable with the values of this work, which are balanced accuracies under a session-aware protocol with an embargo.")
+    d.tab("cmp", "Classification approaches: values listed in the project proposal and measured results of this work.",
+          ["Reference", "Method", "Reported or measured value", "Dataset and protocol"],
+          [[CN, "Artificial neural network", "Accuracy 95.2%", "Not known"],
+           [CN, "K-means and fuzzy c-means clustering", "Accuracy 96% to 98%", "Not known"],
+           [CN, "k-nearest neighbours", "Accuracy 95.87%", "Not known"],
+           [CN, "Deep neural network", "Accuracy 98.21%", "Not known"],
+           [CN, "Convolutional network with data augmentation (VGG16, VGG19, Xception)", "Accuracy 92.48%", "Not known"],
+           [CN, "Denoising auto-encoder network", "Accuracy 95%", "Not known"],
+           ["This work", "Hand-made features (shape, texture, APC, LoG, HDS edge, BEEMD) with a logistic head", "Balanced accuracy 0.875", "Four classes, contiguous folds, embargo 37"],
+           ["This work", "DinoBloom-S with low-rank adaptation", f"Balanced accuracy {f3(g_pool['balanced_accuracy'])}", "Four classes, contiguous folds, embargo 37"],
+           ["This work", "Frozen DinoBloom-S with attention head", f"Balanced accuracy {f3(pool['balanced_accuracy'])}", "Four classes, contiguous folds, embargo 37"]],
+          widths=[1.6, 4.4, 2.4, 2.6], align=["left"] * 4, src=["docs/results/stage_ablation.json", "docs/results/cv_dinobloom_s_frozen_mil.json", "results_for_paper/g01_lora_dinobloom_s/cv_summary.json"])
+    d.p("The classifier of this work is the best of the three configurations that were measured with the same folds and embargo. The hand-made features of blocks 2 to 4, which are the natural input of a feature-based classifier "
+        "such as the proposed FBPTAT network, reach a balanced accuracy of 0.875, which is lower than that of the frozen encoder but far above the chance level of 0.25. "
+        "Studies on public leukemia datasets frequently report evaluation on random image-level splits (the literature was not audited systematically), and the protocol of this work differs, so its numbers should not be ranked against theirs. "
+        "The evaluation of this chapter has five limits. There are no patient identifiers, and the groups are a proxy. All classes appear to come from different sessions, so classification cannot be separated from the identification of the session. "
+        "There is one dataset and no external test set. The pretraining collection of DinoBloom may include related data, which could not be verified. The calibration was fitted and tested on the same dataset.")
+
+    # ------------------------------------------------------------------ 7.6
+    d.sec("Summary")
+    d.p(f"An attention-based classifier on frozen DinoBloom-S features of isolated cells reaches a balanced accuracy of {f3(pool['balanced_accuracy'])} (95% CI {ci(pci['balanced_accuracy'])}) under session-aware folds with an embargo, "
+        f"with a sensitivity of {f3(pool['sensitivity'])} and a specificity of {f3(pool['specificity'])} for the malignant classes, and a calibration error of {f3(pool['ece'])}. Adapting the encoder lowered the balanced accuracy to {f3(g_pool['balanced_accuracy'])}, "
+        "the background alone gives a higher accuracy than the isolated cells, and removing near neighbours of the test images lowers the accuracy markedly. The result is an in-dataset measurement and not an estimate for patients in general.")

@@ -1,0 +1,6055 @@
+{
+ "meta": {
+  "title": "Automated Detection of Acute Lymphoblastic Leukemia Cells in Blood Smear Images: Stabilised Edge Detection, Curvature-Based Segmentation, Mode Decomposition and Attention-Based Classification with Session-Aware Evaluation"
+ },
+ "front": {
+  "title": "Automated Detection of Acute Lymphoblastic Leukemia Cells in Blood Smear Images: Stabilised Edge Detection, Curvature-Based Segmentation, Mode Decomposition and Attention-Based Classification with Session-Aware Evaluation",
+  "author": "[AUTHOR NAME]",
+  "institution_line": "[INSTITUTION]",
+  "submission_line": "Submitted in partial fulfilment of the requirements for [DEGREE]",
+  "dept_line": "[DEPARTMENT, INSTITUTION]",
+  "month_year": "[MONTH YEAR]",
+  "declaration": [
+   "I hereby declare that the work entitled “Automated Detection of Acute Lymphoblastic Leukemia Cells in Blood Smear Images: Stabilised Edge Detection, Curvature-Based Segmentation, Mode Decomposition and Attention-Based Classification with Session-Aware Evaluation”, completed and written by me, has not formed earlier the basis for the award of any degree or similar title of any university or examining body. I undertake that this work is original and free of plagiarism."
+  ],
+  "declaration_sign": "Place: [CITY]          Date: [DD/MM/YYYY]          Name: [AUTHOR NAME]          Signature: ____________",
+  "certificate": [
+   "This is to certify that the work entitled “Automated Detection of Acute Lymphoblastic Leukemia Cells in Blood Smear Images: Stabilised Edge Detection, Curvature-Based Segmentation, Mode Decomposition and Attention-Based Classification with Session-Aware Evaluation”, submitted for [DEGREE], is the result of original research completed by [AUTHOR NAME] under my supervision and guidance."
+  ],
+  "certificate_sign": "Place: [CITY]          Date: [DD/MM/YYYY]          [GUIDE NAME], Research Guide          Signature: ____________",
+  "abstract": [
+   "Acute lymphoblastic leukemia (ALL) is the most common cancer of children, and the examination of a stained blood smear is an inexpensive first step of its diagnosis that automated image analysis could support. Some studies report very high accuracy on public smear datasets, but these datasets rarely contain patient identifiers and their classes appear to have been imaged under different conditions, so it is unclear how much of the accuracy reflects the cells. This work designs a processing chain for the four-class detection of ALL cells in 3256 smear images, which consists of a stabilised Hybrid Diffusion-Steered (HDS) edge detector, an Adaptive Principal Curvature (APC) structure layer with a colour-based cell segmentation that replaces everything outside the cells by a neutral colour, a Bidimensional Ensemble Empirical Mode Decomposition (BEEMD) with a selection of pure modes, and an attention-based classifier on frozen foundation-model features, and it evaluates the chain with contiguous session-aware folds that carry an embargo. The stabilised HDS raises the signal-to-noise ratio by 12.3 dB on additive noise, where the prototype form lowers it by 17.2 dB, the classifier reaches a balanced accuracy of 0.968 (95% confidence interval 0.955 to 0.978), the background colour alone predicts the class with a balanced accuracy of 0.823, and removing the training images near the test images lowers the accuracy to 0.744, against 0.954 for the random removal of the same number of images. The results give a verified, calibrated and reproducible basis for screening support on this dataset, and they show that session-aware evaluation and an audit of shortcuts are needed before accuracy figures on such datasets can be interpreted."
+  ],
+  "abstract_blocks": [
+   {
+    "t": "p",
+    "text": "Acute lymphoblastic leukemia (ALL) is the most common cancer of children, and the examination of a stained blood smear is an inexpensive first step of its diagnosis that automated image analysis could support. Some studies report very high accuracy on public smear datasets, but these datasets rarely contain patient identifiers and their classes appear to have been imaged under different conditions, so it is unclear how much of the accuracy reflects the cells. This work designs a processing chain for the four-class detection of ALL cells in 3256 smear images, which consists of a stabilised Hybrid Diffusion-Steered (HDS) edge detector, an Adaptive Principal Curvature (APC) structure layer with a colour-based cell segmentation that replaces everything outside the cells by a neutral colour, a Bidimensional Ensemble Empirical Mode Decomposition (BEEMD) with a selection of pure modes, and an attention-based classifier on frozen foundation-model features, and it evaluates the chain with contiguous session-aware folds that carry an embargo. The stabilised HDS raises the signal-to-noise ratio by 12.3 dB on additive noise, where the prototype form lowers it by 17.2 dB, the classifier reaches a balanced accuracy of 0.968 (95% confidence interval 0.955 to 0.978), the background colour alone predicts the class with a balanced accuracy of 0.823, and removing the training images near the test images lowers the accuracy to 0.744, against 0.954 for the random removal of the same number of images. The results give a verified, calibrated and reproducible basis for screening support on this dataset, and they show that session-aware evaluation and an audit of shortcuts are needed before accuracy figures on such datasets can be interpreted."
+   }
+  ],
+  "keywords": "acute lymphoblastic leukemia; blood smear; edge detection; empirical mode decomposition; foundation model; session-aware evaluation",
+  "acknowledgements": [
+   "I would like to express my gratitude to [SUPERVISOR] for guidance throughout this work. I also thank [INSTITUTION, FUNDERS, COLLEAGUES AND FAMILY]. I thank the authors of the public dataset and of DinoBloom for releasing the images and the model weights, and the Kaggle platform for the GPU time that was used for the adaptation experiments."
+  ]
+ },
+ "body": [
+  {
+   "t": "chapter",
+   "n": 1,
+   "title": "Introduction",
+   "label": "Chapter 1"
+  },
+  {
+   "t": "sec",
+   "title": "Overview",
+   "num": "1.1"
+  },
+  {
+   "t": "p",
+   "text": "Computer-aided analysis of microscope images is a key component of modern hematology, whose reliability depends on both the image-processing methods and the way in which they are evaluated. Acute lymphoblastic leukemia (ALL) is a cancer of lymphoid progenitor cells and is the most common cancer of children [1], accounting for about a quarter of childhood cancers [CITATION NEEDED]. Its symptoms appear late, so the disease is often detected at an advanced stage, when the chance of survival is lower [CITATION NEEDED].",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The examination of a stained peripheral blood smear (PBS) is an inexpensive first step of the diagnosis, which is followed by bone-marrow examination and laboratory tests [2]. Automated analysis of the smear can support this screening step, for example by flagging smears that contain suspicious cells. This work addresses the automated classification of the cells of a smear image into a benign class and three stages of malignant lymphoblasts, with a processing chain that consists of edge detection, structure detection and segmentation, mode decomposition and classification. This chapter states the problem, the objectives and the approach.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Motivation",
+   "num": "1.2"
+  },
+  {
+   "t": "p",
+   "text": "The dependence of smear examination on trained hematologists, and the imperfect agreement between observers on the morphology of single blasts, create a need for reliable automated screening of leukemia. Public image datasets have made research on this problem possible, and some studies report very high accuracy on them. A conventional evaluation, however, splits the images of a dataset at random, and this is not acceptable for a system that is meant to be used on new patients, because the datasets rarely carry patient identifiers and images of the same slide can lie on both sides of the split.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The data analysed in this work show how large the problem can be. The colour of the background alone predicts the class with a balanced accuracy of 0.823, whereas chance is 0.25, because the classes were imaged under different conditions. Removing the training images that lie within 150 capture numbers of the test images lowers the balanced accuracy to 0.744, whereas removing the same number of training images at random leaves it at 0.954 (Chapter 7). Thus, a processing chain that neutralises the acquisition cues and is evaluated with a session-aware protocol is a promising solution, because its accuracy can be attributed to the cells with much greater confidence.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Problem statement",
+   "num": "1.3"
+  },
+  {
+   "t": "p",
+   "text": "Automated Detection of Acute Lymphoblastic Leukemia Cells in Blood Smear Images: Stabilised Edge Detection, Curvature-Based Segmentation, Mode Decomposition and Attention-Based Classification with Session-Aware Evaluation.",
+   "noindent": true
+  },
+  {
+   "t": "sec",
+   "title": "Objectives",
+   "num": "1.4"
+  },
+  {
+   "t": "p",
+   "text": "The objectives of this work are as follows.",
+   "noindent": true
+  },
+  {
+   "t": "list",
+   "items": [
+    "Design and implement a stabilised Hybrid Diffusion-Steered (HDS) denoising and edge-detection stage, and verify its boundedness and its noise reduction (Chapter 4).",
+    "Design and implement an Adaptive Principal Curvature (APC) structure layer and a colour-based cell segmentation with shortcut neutralisation, which isolates every white cell for classification (Chapter 5).",
+    "Develop a Bidimensional Ensemble Empirical Mode Decomposition (BEEMD) with a rule for the selection of pure modes, each of which is an Intrinsic Mode Function (IMF), and extract features of every cell from it (Chapter 6).",
+    "Design and train an attention-based classifier on frozen foundation-model features of the isolated cells for the four-class detection of acute lymphoblastic leukemia (Chapter 7).",
+    "Validate the complete chain with session-aware cross-validation, a shortcut audit and a calibration of the probabilities, and measure the contribution of each stage (Chapters 5 to 7)."
+   ],
+   "ordered": true
+  },
+  {
+   "t": "sec",
+   "title": "Methodology",
+   "num": "1.5"
+  },
+  {
+   "t": "p",
+   "text": "The processing chain follows the blocks of Figure 1.1. Images of the database are first normalised in colour with the transform of Equation 3.1. The edge detection of block 2 is based on diffusion filtering (Equations 3.2 and 3.3) and is stabilised so that it remains bounded (Chapter 4). The structure detection of block 3 uses the principal curvatures of the image (Equation 3.5) and a colour-based segmentation, and block 4 decomposes the image into modes (Equation 3.6). The classification of block 5 pools the cells of an image with learned attention weights (Equation 3.7), and the detection of block 6 is evaluated with the measures of Equations 3.8 to 3.10.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "blocks",
+   "path": "thesis/figures/c_blocks.png",
+   "caption": "Blocks of the work. The numbers refer to the blocks of the project proposal. Block 5 is realised by an attention-based classifier of foundation-model features, and block 7, the graphical user interface (GUI), was developed separately.",
+   "width_cm": 14.0,
+   "src": [
+    "thesis/scripts/make_flowchart.py"
+   ],
+   "num": "1.1"
+  },
+  {
+   "t": "p",
+   "text": "Two mechanisms were compared throughout. For classification, the features of a frozen foundation model were compared with the features of the same model adapted with low-rank adapters and with hand-made features of the cells. For evaluation, random assignment of image blocks to folds was compared with contiguous session-aware folds with an embargo, and the input of the classifier was varied between the isolated cells and the complete image.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The experimental setup includes 3256 images of a public dataset, a processing chain written in Python with scikit-image, OpenCV and SciPy, a classifier written with PyTorch and timm, and statistical analysis with scikit-learn. The frozen-encoder experiments ran on a central processing unit (CPU), and the adaptation of the encoder ran on a graphics processing unit (GPU) session of the Kaggle platform. All numbers reported in this document were read from result files of the project, and the code is released with them. The recurrent network of the project proposal, trained with Fractional Back-Propagation Through Adaptive Time (FBPTAT), was not implemented, and block 5 was realised with the attention-based classifier. The graphical user interface (GUI) of block 7 was developed separately and is outside the scope of this document.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Organisation of the document",
+   "num": "1.6"
+  },
+  {
+   "t": "p",
+   "text": "Chapter 2 reviews the literature on leukemia images, on edge-preserving filtering and mode decomposition, on foundation models and on the validity of evaluation. Chapter 3 presents the governing principles, the dataset and the baseline. Chapters 4 to 7 present the contributions: the stabilised HDS edge detection, the APC structure detection with the cell segmentation, the BEEMD with the pure-IMF selection, and the attention-based classification with the session-aware evaluation. Chapter 8 concludes and outlines future work.",
+   "noindent": false
+  },
+  {
+   "t": "chapter",
+   "n": 2,
+   "title": "Literature Survey",
+   "label": "Chapter 2"
+  },
+  {
+   "t": "sec",
+   "title": "Overview",
+   "num": "2.1"
+  },
+  {
+   "t": "p",
+   "text": "Automated analysis of blood smears has been studied for several decades, and the literature that bears on this work covers six areas: leukemia and its diagnosis, public image datasets, classical image processing of leukocytes, edge-preserving filtering and multiscale decomposition, deep learning and foundation models, and the validity of the evaluation of such systems. Early work relied on thresholding and morphological segmentation with hand-designed texture descriptors [3-5]. Public databases of leukemia images appeared next [6], followed by deep convolutional networks [7, 8] and, more recently, vision transformers and self-supervised foundation models [9-11]. A parallel literature documents that reported performance in medical machine learning is often inflated by weaknesses of the evaluation [12, 13].",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Background",
+   "num": "2.2"
+  },
+  {
+   "t": "sub",
+   "title": "Acute lymphoblastic leukemia and the blood smear",
+   "num": "2.2.1"
+  },
+  {
+   "t": "p",
+   "text": "Acute lymphoblastic leukemia is a malignancy of lymphoid progenitor cells and is the most common cancer of children [1]. Current classification systems define leukemia by the lineage of the malignant cell and by its genetic subtype [2]. The diagnostic work-up combines a blood count, the examination of a stained smear, bone-marrow examination, flow cytometry and genetic tests, so the smear is a screening step and not a final diagnosis. Automated analysis of the smear has the following advantages and limitations.",
+   "noindent": false
+  },
+  {
+   "t": "list",
+   "items": [
+    "Cost and speed: a smear is cheap to prepare and photograph, and an automated analysis returns a result within seconds.",
+    "Reproducibility: an algorithm gives the same result for the same image, whereas the agreement between human observers on the morphology of single blasts is imperfect.",
+    "Dependence on acquisition: the colour and the sharpness of an image depend on the stain batch, the camera and the light source, so an algorithm can fail on images that differ from its training data.",
+    "Limited scope: the smear shows only cells of the peripheral blood, so a smear-based tool can support screening and cannot replace confirmatory tests."
+   ],
+   "ordered": false
+  },
+  {
+   "t": "sub",
+   "title": "Public image datasets",
+   "num": "2.2.2"
+  },
+  {
+   "t": "p",
+   "text": "Several public image collections are available, as listed in Table 2.1. The dataset that was analysed in this work is the four-class collection of [14], which was described by [15].",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "datasets",
+   "caption": "Public image datasets of blood cells that are relevant to this work.",
+   "header": [
+    "Dataset",
+    "Content",
+    "Reference",
+    "Used in this work"
+   ],
+   "rows": [
+    [
+     "ALL-IDB",
+     "Images for the image-processing analysis of acute lymphoblastic leukemia",
+     "[6]",
+     "No"
+    ],
+    [
+     "C-NMC 2019 (ISBI 2019 challenge)",
+     "Cell images of acute lymphoblastic leukemia and normal cells; 10,661 training images of 73 subjects and test sets of 1,867 and 2,586 images, as stated in the project proposal",
+     "[16]",
+     "No"
+    ],
+    [
+     "Acute lymphoblastic leukemia image dataset",
+     "Smear images in four classes (Benign, Early, Pre, Pro)",
+     "[14, 15]",
+     "Yes"
+    ],
+    [
+     "Large white blood cell dataset",
+     "White blood cells with cell locations and types, and segmented nuclei and cytoplasm",
+     "[17]",
+     "No"
+    ]
+   ],
+   "widths": [
+    2.4,
+    4.6,
+    1.8,
+    1.2
+   ],
+   "align": [
+    "left",
+    "left",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [],
+   "num": "2.1"
+  },
+  {
+   "t": "sec",
+   "title": "Prior work by theme",
+   "num": "2.3"
+  },
+  {
+   "t": "sub",
+   "title": "Classical image processing of leukocytes",
+   "num": "2.3.1"
+  },
+  {
+   "t": "p",
+   "text": "In [3], a threshold was selected automatically by maximising the between-class variance of the grey-level histogram. Similarly, in [4], morphological segmentation based on the watershed transform was described, which separates touching objects. In [5], textural features were defined from grey-level co-occurrence matrices, and these features became a standard descriptor of cell texture. The database of [6] was released so that segmentation and classification methods for acute lymphoblastic leukemia could be compared on common images.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Colour normalisation",
+   "num": "2.3.2"
+  },
+  {
+   "t": "p",
+   "text": "In [18], the colour of an image was transferred to that of a reference by matching the mean and the standard deviation of the channels in a decorrelated colour space. In [19], the stain vectors of each histology slide were estimated and used for normalisation, and in [20], a structure-preserving variant of this idea was presented. In [21], the effects of colour augmentation and stain normalisation on classifiers in computational pathology were quantified.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Edge-preserving filtering",
+   "num": "2.3.3"
+  },
+  {
+   "t": "p",
+   "text": "In [22], anisotropic diffusion was proposed, in which the conduction coefficient decreases with the gradient magnitude so that smoothing stops at edges. Similarly, in [23], the bilateral filter was introduced, which averages neighbouring pixels with weights that depend on both distance and intensity difference. Total-variation regularisation is a further standard approach to edge-preserving denoising [CITATION NEEDED], and the Hybrid Diffusion-Steered scheme of the project proposal combines the Perona-Malik rule with a total-variation term for speckle noise in ultrasound images [CITATION NEEDED].",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Multiscale structure and empirical mode decomposition",
+   "num": "2.3.4"
+  },
+  {
+   "t": "p",
+   "text": "In [24], vessels were enhanced by a multiscale filter that combines the eigenvalues of the Hessian matrix, and the Adaptive Principal Curvature method of the project proposal combines the largest and the smallest principal curvature in a related way [CITATION NEEDED]. In [25], empirical mode decomposition and the Hilbert spectrum were introduced for non-linear and non-stationary signals. Similarly, in [26], noise-assisted ensemble averaging was added to reduce the mixing of scales between modes. In [27], a fast and adaptive bidimensional variant was presented that estimates the envelopes with order-statistic filters.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Deep learning for images and blood cells",
+   "num": "2.3.5"
+  },
+  {
+   "t": "p",
+   "text": "In [7], a deep convolutional network was trained for the classification of a large image collection, and in [8], residual connections allowed much deeper networks to be trained. In [28], a method for scaling the depth, width and resolution of convolutional networks was proposed. For segmentation, an encoder-decoder network was introduced in [29], cells were detected as star-convex polygons in [30], and a generalist algorithm for cell segmentation was presented in [31]. In [32], a convolutional network recognised blast cells in acute myeloid leukaemia at a level that was reported as human-level. In [15], a convolutional model was proposed for the diagnosis of B-cell acute lymphoblastic leukemia and the classification of its subtypes from smear images of the dataset that is used in this work.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The project proposal lists classification approaches for leukemia images with reported accuracies, as given in Table 2.2. Their sources could not be identified, and the datasets and protocols behind the values are not known.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "survey",
+   "caption": "Classification approaches listed in the project proposal. The values are quoted from the proposal and are not verified.",
+   "header": [
+    "Approach",
+    "Reported accuracy",
+    "Reference"
+   ],
+   "rows": [
+    [
+     "Artificial neural network",
+     "95.2%",
+     "[CITATION NEEDED]"
+    ],
+    [
+     "K-means and fuzzy c-means clustering",
+     "96% to 98%",
+     "[CITATION NEEDED]"
+    ],
+    [
+     "k-nearest neighbours",
+     "95.87%",
+     "[CITATION NEEDED]"
+    ],
+    [
+     "Deep neural network",
+     "98.21%",
+     "[CITATION NEEDED]"
+    ],
+    [
+     "Convolutional network with data augmentation (VGG16, VGG19, Xception)",
+     "92.48%",
+     "[CITATION NEEDED]"
+    ],
+    [
+     "Denoising auto-encoder network",
+     "95%",
+     "[CITATION NEEDED]"
+    ]
+   ],
+   "widths": [
+    5.6,
+    2,
+    2
+   ],
+   "align": [
+    "left",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [],
+   "num": "2.2"
+  },
+  {
+   "t": "p",
+   "text": "The proposal further names a recurrent network trained with fractional-order back-propagation through time as the classifier, which builds on a fractional-order back-propagation method for neural networks [CITATION NEEDED], and a maximum-relevance minimum-redundancy criterion for feature selection [CITATION NEEDED].",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Transfer learning and foundation models",
+   "num": "2.3.6"
+  },
+  {
+   "t": "p",
+   "text": "In [33], transfer learning was surveyed, and in [34], it was shown that the transfer of features depends on the architecture and the source data. In [35], the attention mechanism that underlies transformers was introduced, and in [9], it was applied to image patches. In [36], self-supervised training of vision transformers was shown to produce features with useful emergent properties, and in [10], this was scaled to general-purpose features without supervision. In [11], the training was continued on a large collection of hematology cell images to obtain cell embeddings. In [37], an attention mechanism was proposed for multiple-instance learning, and in [38], low-rank adaptation was proposed to adapt a large model with few trainable parameters.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Validity of evaluation",
+   "num": "2.3.7"
+  },
+  {
+   "t": "p",
+   "text": "In [12], methodological failures of machine learning in medical imaging were reviewed, including small and biased datasets and evaluation on data that overlap with the training data. Similarly, in [39], most machine-learning studies of COVID-19 imaging were found to be at high risk of bias. In [13], leakage was described as a cause of failures of reproducibility across scientific fields, with a taxonomy of leakage types. In [40], shortcut learning was defined as the use of features that correlate with the label in the dataset but not with the task, and in [41], it was shown that classifiers of chest radiographs rely on such shortcuts. In [42], sanity checks were proposed for saliency maps, and the checks showed that some popular maps do not depend on the model. Blocked cross-validation was recommended in [43] for dependent data, and the estimation of accuracy by cross-validation and bootstrap was studied in [44], and inference for the generalisation error in [45]. For leukemia detection, a benchmark of machine-learning, deep-learning and transformer models under a leakage-aware evaluation was reported in [46].",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Research gap",
+   "num": "2.4"
+  },
+  {
+   "t": "p",
+   "text": "In the literature, edge-preserving denoisers and structure detectors are designed for other image types, such as speckle noise in ultrasound images or vessels, and the cited decomposition methods leave the selection of the modes open. Classification studies of blood smears report high accuracies, but their datasets rarely contain patient identifiers, so a random split of the images cannot exclude leakage, and a classifier can learn the conditions of the acquisition instead of the cells. Among the works surveyed here, only [46] addresses leakage in leukemia detection explicitly. This work addresses the gap by stabilising and testing the denoising and edge-detection stage, by adapting the structure detector and the mode decomposition to blood smears and measuring what each contributes, and by evaluating a foundation-model classifier with a leakage-aware protocol that includes an audit of the shortcuts in the data.",
+   "noindent": false
+  },
+  {
+   "t": "chapter",
+   "n": 3,
+   "title": "Theory and Basic Design",
+   "label": "Chapter 3"
+  },
+  {
+   "t": "sec",
+   "title": "Overview",
+   "num": "3.1"
+  },
+  {
+   "t": "p",
+   "text": "This chapter establishes the principles on which the stages of Figure 1.1 are built and describes the dataset and the baseline that the contributions of Chapters 4 to 7 are measured against. Section 3.2 presents the governing principles: colour normalisation, edge-preserving diffusion, second-order structure, empirical mode decomposition, attention-based multiple-instance pooling and the measures used to evaluate a classifier. Section 3.3 describes the dataset, the processing chain, the structure of the data with respect to the order of capture, and the accuracy of simple hand-made features, which serves as the baseline.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Governing principles",
+   "num": "3.2"
+  },
+  {
+   "t": "sub",
+   "title": "Colour space and stain normalisation",
+   "num": "3.2.1"
+  },
+  {
+   "t": "p",
+   "text": "The staining of a smear depends on the stain batch, the staining time, the thickness of the smear and the light source and camera, so the same cell can have different colours on different slides. Colour is therefore represented in the colour space Lab of the Commission Internationale de l’Éclairage (CIE), in which L^*^ is the lightness from 0 to 100 and a^*^ and b^*^ are the green-red and the blue-yellow axes. The method of [18] maps the colour distribution of an image to that of a reference by matching the mean and the standard deviation of every channel, as given in Equation 3.1.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "reinhard",
+   "latex": "\\begin{aligned}\\mathrm{ch}'&=\\bigl(\\mathrm{ch}-m_{\\mathrm{ch}}(I)\\bigr)\\,g_{\\mathrm{ch}}+m^{\\ast}_{\\mathrm{ch}},\\\\ g_{\\mathrm{ch}}&=\\operatorname{clip}\\!\\Bigl(\\frac{s^{\\ast}_{\\mathrm{ch}}}{\\max\\bigl(s_{\\mathrm{ch}}(I),\\,10^{-3}\\bigr)},\\,0.25,\\,4\\Bigr)\\end{aligned}",
+   "num": "3.1"
+  },
+  {
+   "t": "p",
+   "text": "where ch is one of the three Lab channels, *m*~ch~(*I*) and *s*~ch~(*I*) are its mean and standard deviation over the cell pixels of the image *I*, and *m*^∗^~ch~ and *s*^∗^~ch~ are the reference values, which were fitted once on 20 images. Two details differ from the textbook form. The statistics are computed over the foreground, the pixels darker than the Otsu threshold of the lightness [3], excluding near-black pixels with L^*^ below 8, which belong to scale bars and labels, so the amount of empty background in a field does not change how strongly the cells are rescaled. The gain is clipped to the interval from 0.25 to 4, and images with too little foreground are left unchanged and flagged. Methods based on the separation of stain vectors are an alternative [19, 20], and colour augmentation can matter more than normalisation for the robustness of classifiers [21].",
+   "noindent": true
+  },
+  {
+   "t": "sub",
+   "title": "Edge-preserving diffusion",
+   "num": "3.2.2"
+  },
+  {
+   "t": "p",
+   "text": "Diffusion filtering treats the image *u* as a concentration that spreads over time. Equation 3.2 gives the general form, in which the conduction coefficient *g* controls how freely brightness flows.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "diff",
+   "latex": "\\frac{\\partial u}{\\partial t}=\\operatorname{div}\\bigl(g(|\\nabla u|)\\,\\nabla u\\bigr)",
+   "num": "3.2"
+  },
+  {
+   "t": "p",
+   "text": "If *g* is constant, the equation describes Gaussian smoothing, which blurs edges. [22] chose a coefficient that decreases with the gradient magnitude, as given in Equation 3.3, so that smoothing is inhibited across edges.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "pm",
+   "latex": "g(s)=\\frac{1}{1+(s/K)^{2}}",
+   "num": "3.3"
+  },
+  {
+   "t": "p",
+   "text": "where *K* is a contrast scale. The bilateral filter [23] reaches a similar effect without iteration, by averaging the neighbours of a pixel with weights that decrease with both the spatial distance and the difference in intensity, as given in Equation 3.4.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "bilat",
+   "latex": "I_f(p)=\\frac{1}{W_p}\\sum_{q\\in\\Omega}G_{s}\\bigl(\\|p-q\\|\\bigr)\\,G_{r}\\bigl(|I_p-I_q|\\bigr)\\,I_q",
+   "num": "3.4"
+  },
+  {
+   "t": "p",
+   "text": "where Ω is the neighbourhood of the pixel *p*, *G*~s~ and *G*~r~ are Gaussian kernels in space and in intensity and *W*~p~ normalises the weights. Chapter 4 derives the stabilised hybrid scheme from Equations 3.2 and 3.3.",
+   "noindent": true
+  },
+  {
+   "t": "sub",
+   "title": "Second-order structure",
+   "num": "3.2.3"
+  },
+  {
+   "t": "p",
+   "text": "The local shape of the intensity surface is described by the matrix of the second derivatives of the Gaussian-smoothed image (the Hessian). Its eigenvalues are the principal curvatures, which have the closed form of Equation 3.5.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "eig",
+   "latex": "\\kappa_{1,2}=\\frac{I_{xx}+I_{yy}}{2}\\pm\\sqrt{\\Bigl(\\frac{I_{xx}-I_{yy}}{2}\\Bigr)^{2}+I_{xy}^{2}}",
+   "num": "3.5"
+  },
+  {
+   "t": "p",
+   "text": "A flat region has two small curvatures, a thin line has one large and one small curvature, and a blob has two large curvatures of the same sign. Multiscale filters that combine the eigenvalues were developed to enhance vessels [24]. The Adaptive Principal Curvature response of Chapter 5 uses the same eigenvalues.",
+   "noindent": true
+  },
+  {
+   "t": "sub",
+   "title": "Empirical mode decomposition",
+   "num": "3.2.4"
+  },
+  {
+   "t": "p",
+   "text": "Empirical mode decomposition [25] splits an image into a finite number of intrinsic mode functions and a residue, as given in Equation 3.6.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "emd",
+   "latex": "I(x,y)=\\sum_{k=1}^{K}\\mathrm{IMF}_k(x,y)+r_K(x,y)",
+   "num": "3.6"
+  },
+  {
+   "t": "p",
+   "text": "An intrinsic mode function oscillates around zero, with local envelopes that are symmetric around the mean. The first function captures the fastest oscillation and the later functions slower ones, so the decomposition separates structures by their spatial scale without a predefined basis. Chapter 6 gives the construction that is used in this work.",
+   "noindent": true
+  },
+  {
+   "t": "sub",
+   "title": "Multiple-instance pooling with attention",
+   "num": "3.2.5"
+  },
+  {
+   "t": "p",
+   "text": "In a multiple-instance problem, a label belongs to a bag of instances, here the cells of one image, and not to the individual instances. A permutation-invariant pooling combines the instances into one representation, and a gated attention mechanism learns a weight for each instance [37], as given in Equation 3.7.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "mil",
+   "latex": "\\mathbf{b}=\\sum_{k=1}^{K}a_k\\,z_k,\\qquad a_k\\ge 0,\\quad \\sum_{k=1}^{K}a_k=1",
+   "num": "3.7"
+  },
+  {
+   "t": "p",
+   "text": "where *z*~k~ is the representation of instance *k*, *a*~k~ is its attention weight and **b** is the representation of the bag, which does not grow with the number of instances. Chapter 7 specifies the attention function.",
+   "noindent": true
+  },
+  {
+   "t": "sub",
+   "title": "Evaluation measures",
+   "num": "3.2.6"
+  },
+  {
+   "t": "p",
+   "text": "Because the classes are unequal in size, the primary measure is the balanced accuracy, the mean of the per-class recalls [47], as given in Equation 3.8.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "bacc",
+   "latex": "\\text{balanced accuracy}=\\frac1K\\sum_{c=1}^{K}\\frac{TP_c}{TP_c+FN_c}",
+   "num": "3.8"
+  },
+  {
+   "t": "p",
+   "text": "where *K* = 4 is the number of classes and *TP*~c~ and *FN*~c~ are the true positives and the false negatives of class *c*. The macro-F1 is the mean over the classes of the harmonic mean of the precision *P*~c~ and the recall *R*~c~, as given in Equation 3.9.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "f1",
+   "latex": "\\text{macro-F1}=\\frac1K\\sum_{c=1}^{K}\\frac{2P_cR_c}{P_c+R_c}",
+   "num": "3.9"
+  },
+  {
+   "t": "p",
+   "text": "For the decision between benign and malignant, the three malignant classes are pooled into the positive class, and the sensitivity and the specificity are given in Equation 3.10.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "sens",
+   "latex": "\\text{sensitivity}=\\frac{TP}{TP+FN},\\qquad \\text{specificity}=\\frac{TN}{TN+FP}",
+   "num": "3.10"
+  },
+  {
+   "t": "sub",
+   "title": "Independence of training and test data",
+   "num": "3.2.7"
+  },
+  {
+   "t": "p",
+   "text": "A measured accuracy estimates the performance on new data only if the test images are independent of the training images. For smears, images of the same slide, patient or session are not independent, and when a dataset carries no identifier, a random split of images can place such images on both sides of the split. Leakage of this kind is a documented cause of overoptimistic results [13], and blocked cross-validation is the recognised remedy where observations are dependent [43]. Chapter 7 applies it to the order of capture.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Baseline design and results",
+   "num": "3.3"
+  },
+  {
+   "t": "sub",
+   "title": "Dataset",
+   "num": "3.3.1"
+  },
+  {
+   "t": "p",
+   "text": "The dataset was released by [14] and described by [15]. It contains 3256 colour images of peripheral blood smears of 224 × 224 pixels in four classes: benign hematogones, which are normal immature lymphocyte precursors that resemble lymphoblasts, and three stages of malignant B-cell lymphoblasts, called Early, Pre and Pro. According to the dataset documentation, the images were labelled by experts with flow cytometry as the reference; this could not be verified here. The composition of the dataset is given in Table 3.1, and example images are shown in Figure 3.1.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "dataset",
+   "caption": "Composition of the dataset by class.",
+   "header": [
+    "Class",
+    "Meaning",
+    "Images",
+    "Share of images (%)"
+   ],
+   "rows": [
+    [
+     "Benign",
+     "Hematogones (normal precursors)",
+     "504",
+     "15.5"
+    ],
+    [
+     "Early",
+     "Early pre-B lymphoblasts",
+     "985",
+     "30.3"
+    ],
+    [
+     "Pre",
+     "Pre-B lymphoblasts",
+     "963",
+     "29.6"
+    ],
+    [
+     "Pro",
+     "Pro-B lymphoblasts",
+     "804",
+     "24.7"
+    ],
+    [
+     "All",
+     "-",
+     "3256",
+     "100.0"
+    ]
+   ],
+   "widths": [
+    1.2,
+    4,
+    1.2,
+    1.8
+   ],
+   "align": [
+    "left",
+    "left",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/dataset_stats.json"
+   ],
+   "num": "3.1"
+  },
+  {
+   "t": "fig",
+   "key": "classes",
+   "path": "paper/figures/fig_classes.png",
+   "caption": "Example images of the four classes of the dataset, 224 × 224 pixels as supplied. Columns: Benign, Early, Pre, Pro. Differences in background colour and illumination between the classes are visible, as are scale bars of different styles in the image corners.",
+   "width_cm": 12.5,
+   "src": [
+    "scripts/make_figures.py"
+   ],
+   "num": "3.1"
+  },
+  {
+   "t": "p",
+   "text": "Figure 3.1 shows that the classes differ in the background and the scale bar in addition to the cells. The classes are also unequal in size (Table 3.1), and Chapter 5 shows that the number of cells per image differs strongly between them. The median sharpness of the images, measured as the variance of the Laplacian of the grey image, is 300. Comparison of SHA-256 hashes found 40 groups of byte-identical images (80 images), and the images of a group are always kept together.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Processing chain",
+   "num": "3.3.2"
+  },
+  {
+   "t": "p",
+   "text": "The processing chain that connects the stages of the following chapters is shown in Figure 3.2. The solid path leads to the headline classifier, and the dotted branch produces the hand-made features used for the baseline and for the feature analysis.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "pipeline",
+   "path": "paper/figures/fig_pipeline.png",
+   "caption": "Processing pipeline. Solid arrows show the path used for the headline model; the dotted branch produces the hand-made (tabular) features used in the ablations.",
+   "width_cm": 14.0,
+   "src": [
+    "scripts/make_figures.py"
+   ],
+   "num": "3.2"
+  },
+  {
+   "t": "p",
+   "text": "The first stage is the stain normalisation of Equation 3.1, whose effect is shown in Figure 3.3.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "stain",
+   "path": "paper/figures/stage_1_stain.png",
+   "caption": "Stain normalisation of one image of each class. Top: input images. Bottom: the same images after normalisation in the Lab colour space with foreground statistics.",
+   "width_cm": 14.0,
+   "src": [
+    "scripts/make_stage_figures.py"
+   ],
+   "num": "3.3"
+  },
+  {
+   "t": "p",
+   "text": "Figure 3.3 shows that the images of different classes have different background tints before normalisation and that the normalisation reduces but does not remove them. The balanced accuracy with which the background colour alone predicts the class changes from 0.823 to 0.784, whereas chance is 0.25 (Chapter 5).",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Structure of the data in the order of capture",
+   "num": "3.3.3"
+  },
+  {
+   "t": "p",
+   "text": "The image files are numbered in the order of capture within each class. If consecutive images originate from the same slide or session, they should be more alike than random images of the same class. This was measured as the median distance between the background colours of images with adjacent numbers and of random pairs of the same class, as listed in Table 3.2 and shown in Figure 3.4.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "session",
+   "caption": "Median distance between the background colours (Lab, brightest 30% of the pixels) of images with adjacent capture numbers and of random pairs of the same class.",
+   "header": [
+    "Class",
+    "Images",
+    "Adjacent numbers",
+    "Random pairs",
+    "Ratio"
+   ],
+   "rows": [
+    [
+     "Benign",
+     "504",
+     "5.00",
+     "4.60",
+     "1.09"
+    ],
+    [
+     "Early",
+     "985",
+     "1.66",
+     "2.98",
+     "0.56"
+    ],
+    [
+     "Pre",
+     "963",
+     "1.31",
+     "1.85",
+     "0.71"
+    ],
+    [
+     "Pro",
+     "804",
+     "0.30",
+     "0.69",
+     "0.44"
+    ]
+   ],
+   "widths": [
+    1.2,
+    1,
+    1.6,
+    1.6,
+    1
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/session_structure.json",
+    "scripts/analysis_session.py"
+   ],
+   "num": "3.2"
+  },
+  {
+   "t": "fig",
+   "key": "session",
+   "path": "paper/figures/fig_session.png",
+   "caption": "Capture-order structure of the dataset: median colour distance of the image backgrounds for adjacent capture numbers (dark bars) and for random pairs of the same class (hatched bars).",
+   "width_cm": 10.0,
+   "src": [
+    "docs/results/session_structure.json",
+    "scripts/make_figures.py"
+   ],
+   "num": "3.4"
+  },
+  {
+   "t": "p",
+   "text": "In the Early, Pre and Pro classes, images with adjacent numbers are clearly more alike than random pairs: the ratio is 0.56, 0.71 and 0.44 (Table 3.2, Figure 3.4), and the Benign class shows no such structure (ratio 1.09). The numbering therefore follows the order of capture, and neighbouring numbers probably belong to the same slide or session. This is a statement about the order of capture, and not about patients, because no patient identifiers exist.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Baseline",
+   "num": "3.3.4"
+  },
+  {
+   "t": "p",
+   "text": "The baseline is the classification with hand-made measurements of the cells, in the manner of classical analysis of blood smears: shape measures, texture measures from the grey-level co-occurrence matrix (GLCM) [5] and the entropy. A logistic classifier received the image-mean values of the groups, and it was evaluated with five contiguous folds with an embargo of 37 capture numbers (Chapter 7) and three rotations of the fold boundaries. The results are listed in Table 3.3.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "baseline",
+   "caption": "Baseline: balanced accuracy of a logistic classifier on hand-made per-cell features (image mean). The chance level is 0.25.",
+   "header": [
+    "Feature group",
+    "Number of features",
+    "Balanced accuracy"
+   ],
+   "rows": [
+    [
+     "Shape",
+     "10",
+     "0.528"
+    ],
+    [
+     "Texture (GLCM, entropy)",
+     "5",
+     "0.662"
+    ],
+    [
+     "Shape and texture",
+     "15",
+     "0.719"
+    ]
+   ],
+   "widths": [
+    4,
+    2,
+    2
+   ],
+   "align": [
+    "left",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/stage_ablation.json"
+   ],
+   "num": "3.3"
+  },
+  {
+   "t": "p",
+   "text": "Shape alone reaches 0.528 and texture alone 0.662; their combination reaches 0.719, well above the chance level but far from a reliable classification. This value is the starting point for the additional measurements of Chapters 4 to 6, and it shows the accuracy that hand-made morphological features alone can reach on this dataset.",
+   "noindent": false
+  },
+  {
+   "t": "chapter",
+   "n": 4,
+   "title": "Stabilised Hybrid Diffusion-Steered Edge Detection",
+   "label": "Chapter 4"
+  },
+  {
+   "t": "sec",
+   "title": "Overview and related work",
+   "num": "4.1"
+  },
+  {
+   "t": "p",
+   "text": "Noise suppression that does not blur cell boundaries is the first image-processing step after colour normalisation, because the segmentation, the structure detection and the decomposition of the following chapters all depend on clean boundaries. Anisotropic diffusion [22] reduces the smoothing where the local intensity change is large, so that edges survive while flat regions are smoothed. Bilateral filtering [23] reaches a similar effect with a non-iterative weighted average over neighbouring pixels. Total variation (TV) regularisation also preserves edges and is widely used for denoising [CITATION NEEDED].",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The Hybrid Diffusion-Steered (HDS) scheme named in the project proposal combines the Perona-Malik rule with a TV term, so that one conduction coefficient has the advantages of both [CITATION NEEDED]. It was proposed for speckle noise in ultrasound images [CITATION NEEDED], whereas the noise in microscope images of blood smears is approximately additive. In the prototype implementation of the scheme, the TV term of the conduction coefficient contains a quantity of order 10^8^ in flat regions. This violates the stability limit of the explicit update by orders of magnitude, and on additive noise the prototype lowered the image quality by 17.2 dB on average instead of raising it (Table 4.4).",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "In this chapter, we report a stabilised HDS edge detector for peripheral blood smear images. Both diffusivities are normalised to the interval (0, 1], an additive-noise fidelity term replaces the multiplicative-noise term of the prototype, and the iteration is bounded by construction. The by-product of the iteration is an edge indicator on a fixed scale, which is used later as a per-cell feature.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Design and operation",
+   "num": "4.2"
+  },
+  {
+   "t": "sub",
+   "title": "Principle of operation",
+   "num": "4.2.1"
+  },
+  {
+   "t": "p",
+   "text": "The input of the stage is the luminance of the stain-normalised image, L^*^ divided by 100, which lies in the interval [0, 1] and is denoted *f*. The iterate *u* starts at *f*. At every iteration, the brightness differences *d*~k~ between a pixel and its four neighbours (north, south, west and east, with replicated borders) are computed, and each difference is weighted by a conduction coefficient that depends on its magnitude. The conduction coefficient is a convex combination of the Perona-Malik rule and a Charbonnier form of the TV rule, as given in Equation 4.1.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "hds_c",
+   "latex": "c(s)=\\frac{w}{1+(s/h)^{2}}+(1-w)\\,\\frac{\\beta}{\\sqrt{s^{2}+\\beta^{2}}},\\qquad 0<c(s)\\le 1",
+   "num": "4.1"
+  },
+  {
+   "t": "p",
+   "text": "where *s* is the magnitude of a brightness difference (in intensity units), *w* is the share of the Perona-Malik term, *h* is the contrast scale of that term and β is the smoothing scale of the TV term. At *s* = 0 both rules equal 1, so that *c*(0) = 1, and both decrease monotonically with *s*, so that *c* never exceeds 1. The update of the iterate is given in Equation 4.2.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "hds_u",
+   "latex": "u_{t+1}=u_t+\\Delta t\\left[\\sum_{k\\in\\{N,S,W,E\\}} c\\bigl(|d_k|\\bigr)\\,d_k-\\lambda\\,(u_t-f)\\right]",
+   "num": "4.2"
+  },
+  {
+   "t": "p",
+   "text": "where *d*~k~ = *u*~t~^(k)^ − *u*~t~ is the difference between the neighbour in direction *k* and the pixel, Δ*t* is the time step and λ is the weight of the fidelity term that pulls the iterate towards the observed image. The iteration stops when the mean absolute update falls below a tolerance τ or after a maximum number of iterations. The parameters of the stage are listed in Table 4.1.",
+   "noindent": true
+  },
+  {
+   "t": "table",
+   "key": "hds_par",
+   "caption": "Parameters of the stabilised HDS stage.",
+   "header": [
+    "Symbol",
+    "Meaning",
+    "Value",
+    "Unit"
+   ],
+   "rows": [
+    [
+     "*w*",
+     "Share of the Perona-Malik term",
+     "0.5",
+     "dimensionless"
+    ],
+    [
+     "*h*",
+     "Contrast scale of the Perona-Malik term",
+     "0.05",
+     "intensity, 0 to 1"
+    ],
+    [
+     "β",
+     "Smoothing scale of the TV term",
+     "0.05",
+     "intensity, 0 to 1"
+    ],
+    [
+     "λ",
+     "Weight of the fidelity term",
+     "0.3",
+     "dimensionless"
+    ],
+    [
+     "Δ*t*",
+     "Time step",
+     "0.2",
+     "dimensionless"
+    ],
+    [
+     "*T*~max~",
+     "Maximum number of iterations",
+     "30",
+     "iterations"
+    ],
+    [
+     "τ",
+     "Stopping tolerance on the mean absolute update",
+     "0.0001",
+     "intensity, 0 to 1"
+    ]
+   ],
+   "widths": [
+    1,
+    4,
+    1.2,
+    2.2
+   ],
+   "align": [
+    "center",
+    "left",
+    "center",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/hds_benchmark.json (hds_config)"
+   ],
+   "num": "4.1"
+  },
+  {
+   "t": "sub",
+   "title": "Stability",
+   "num": "4.2.2"
+  },
+  {
+   "t": "p",
+   "text": "The update of Equation 4.2 can be rewritten as a weighted average of the current pixel, its four neighbours and the observed image, as shown in Equation 4.3.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "hds_avg",
+   "latex": "u_{t+1}=\\Bigl[1-\\Delta t\\Bigl(\\sum_{k}c_k+\\lambda\\Bigr)\\Bigr]u_t+\\Delta t\\sum_{k}c_k\\,u_t^{(k)}+\\Delta t\\,\\lambda f",
+   "num": "4.3"
+  },
+  {
+   "t": "p",
+   "text": "Because every *c*~k~ is at most 1 and the sum runs over four neighbours, all weights are non-negative as long as the condition of Equation 4.4 holds.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "hds_dt",
+   "latex": "\\Delta t\\,(4+\\lambda)\\le 1",
+   "num": "4.4"
+  },
+  {
+   "t": "p",
+   "text": "For the values of Table 4.1, Δ*t*(4 + λ) = 0.86, so the condition is satisfied. Each update is then a convex combination of values that already lie in the range of the observed image, and the iterate cannot leave that range (a discrete maximum principle). The prototype has no such bound, because its conduction coefficient is unbounded.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Edge indicator",
+   "num": "4.2.3"
+  },
+  {
+   "t": "p",
+   "text": "After the iteration, the mean of the conduction coefficient over the four neighbours of the denoised image measures how much smoothing a pixel would still receive. The edge indicator of Equation 4.5 is one minus this mean.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "hds_e",
+   "latex": "E=\\operatorname{clip}\\Bigl(1-\\tfrac14\\sum_{k}c\\bigl(|d_k|\\bigr),\\,0,\\,1\\Bigr)",
+   "num": "4.5"
+  },
+  {
+   "t": "p",
+   "text": "The indicator is close to 0 in flat regions and approaches 1 across strong edges. Its scale is fixed by *h* and β and does not depend on the image, so values of different images are comparable.",
+   "noindent": true
+  },
+  {
+   "t": "sec",
+   "title": "Results",
+   "num": "4.3"
+  },
+  {
+   "t": "p",
+   "text": "The filters were first compared on a synthetic scene of 128 × 128 pixels that contains a disc and a square on a flat background, to which Gaussian noise of standard deviation 0.05, 0.08 and 0.12 was added. Table 4.2 lists the peak signal-to-noise ratio (PSNR) of each filter, and Figure 4.1 plots the same values. The bilateral filter used a neighbourhood diameter of 9 pixels, an intensity sigma of 0.2 and a spatial sigma of 5 pixels, the Gaussian filter a standard deviation of 2 pixels, and the prototype scheme 200 iterations with λ = 0.05, Δ*t* = 0.15 and ε = 10^-8^.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "hds_bench",
+   "caption": "Peak signal-to-noise ratio in dB (higher is better) of the denoising filters on the synthetic scene, for three noise levels.",
+   "header": [
+    "Noise standard deviation",
+    "Noisy input",
+    "Gaussian",
+    "Bilateral",
+    "Original HDS",
+    "Stabilised HDS",
+    "Iterations of stabilised HDS"
+   ],
+   "rows": [
+    [
+     "0.05",
+     "26.1",
+     "26.4",
+     "38.2",
+     "5.0",
+     "37.5",
+     "23"
+    ],
+    [
+     "0.08",
+     "21.9",
+     "26.3",
+     "34.0",
+     "5.0",
+     "34.6",
+     "27"
+    ],
+    [
+     "0.12",
+     "18.4",
+     "26.0",
+     "27.7",
+     "5.0",
+     "31.4",
+     "30"
+    ]
+   ],
+   "widths": [
+    1.2,
+    1,
+    1,
+    1,
+    1,
+    1.1,
+    1.3
+   ],
+   "align": [
+    "center",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": "Mean gain over the noisy input: original HDS -17.2 dB, stabilised HDS +12.3 dB, bilateral +11.2 dB, Gaussian +4.1 dB.",
+   "src": [
+    "docs/results/hds_benchmark.json",
+    "scripts/benchmark_hds.py"
+   ],
+   "num": "4.2"
+  },
+  {
+   "t": "fig",
+   "key": "hds_psnr",
+   "path": "paper/figures/fig_hds.png",
+   "caption": "Peak signal-to-noise ratio of the denoising filters as a function of the noise level, for the synthetic scene.",
+   "width_cm": 10.5,
+   "src": [
+    "docs/results/hds_benchmark.json",
+    "scripts/make_figures.py"
+   ],
+   "num": "4.1"
+  },
+  {
+   "t": "p",
+   "text": "Figure 4.1 shows that stabilised HDS improves on the noisy input at every noise level, by 11.4 dB at the lowest and 13.0 dB at the highest noise. The bilateral filter is marginally better at the lowest noise level (38.2 dB against 37.5 dB) and clearly worse at the highest (27.7 dB against 31.4 dB). Gaussian smoothing stays near 26 dB. The original scheme stays near 5 dB, below the noisy input, because it diverges. A further test with 3000 iterations on a scene with noise of standard deviation 0.3 gave a finite output within the range of the input image, as predicted by Equation 4.4.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The behaviour on a real image is shown in Figure 4.2, in which the luminance of one image of the Early class is processed by the bilateral filter and by stabilised HDS.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "denoise",
+   "path": "paper/figures/stage_2_denoise.png",
+   "caption": "Denoising of the luminance of an image of the Early class. Top: full image; bottom: zoom on the central region. From left to right: input, bilateral filter, stabilised HDS (30 iterations) and the absolute difference between input and HDS output, amplified four times.",
+   "width_cm": 14.0,
+   "src": [
+    "docs/results/stage_examples.json",
+    "scripts/make_stage_figures.py"
+   ],
+   "num": "4.2"
+  },
+  {
+   "t": "p",
+   "text": "Both filters remove fine noise and keep the cell outlines (Figure 4.2). The difference image shows that the diffusion changes mainly the interior of cells and the flat background and leaves the boundaries nearly unchanged. The edge indicator computed from the denoised images of one image per class is shown in Figure 4.3.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "hds_edge",
+   "path": "paper/figures/stage_3_hds_edge.png",
+   "caption": "Edge indicator of stabilised HDS. Top: luminance of one image of each class. Bottom: edge indicator, which is dark in flat regions and bright across strong edges.",
+   "width_cm": 14.0,
+   "src": [
+    "scripts/make_stage_figures.py"
+   ],
+   "num": "4.3"
+  },
+  {
+   "t": "p",
+   "text": "The statistics of the edge indicator inside the segmented cells are summarised in Table 4.3. Cells touching the image border are excluded.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "hds_cells",
+   "caption": "Edge indicator of stabilised HDS inside the cells of each class: median and interquartile range of the mean over the whole cell and of the mean over the cell rim.",
+   "header": [
+    "Class",
+    "Cells",
+    "Mean over the cell",
+    "Mean over the rim"
+   ],
+   "rows": [
+    [
+     "Benign",
+     "2964",
+     "0.064 (0.036 to 0.103)",
+     "0.135 (0.073 to 0.229)"
+    ],
+    [
+     "Early",
+     "5502",
+     "0.076 (0.063 to 0.093)",
+     "0.214 (0.176 to 0.256)"
+    ],
+    [
+     "Pre",
+     "13852",
+     "0.064 (0.041 to 0.091)",
+     "0.176 (0.108 to 0.244)"
+    ],
+    [
+     "Pro",
+     "3884",
+     "0.079 (0.061 to 0.100)",
+     "0.200 (0.152 to 0.255)"
+    ]
+   ],
+   "widths": [
+    1.2,
+    1,
+    2.6,
+    2.6
+   ],
+   "align": [
+    "left",
+    "right",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/stage_layer_stats.json"
+   ],
+   "num": "4.3"
+  },
+  {
+   "t": "p",
+   "text": "The rim value is higher than the whole-cell value in every class, as expected for an edge indicator, and the class medians differ by at most 0.015. The class differences are small, and the contribution of this feature to classification is evaluated in Chapter 6.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Implementation and measurement",
+   "num": "4.4"
+  },
+  {
+   "t": "p",
+   "text": "The stage is implemented in Python with NumPy as a module of the preprocessing package, and the parameters are part of the configuration object whose hash is stored with every output. The module is covered by automated tests, and the complete test suite of 189 tests passed with 0 failures. The stage is disabled by default in the standard run, in which a bilateral filter is used, and is enabled in a separate pass that processed all 3256 images in order to compute the edge-indicator features used in Chapter 6.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The measured processing time of the stage is 58.3 ms per image of 224 × 224 pixels on a CPU, which is about 9 times the time of the bilateral filter (6.4 ms) and 6% of the processing time of the complete chain (Figure 6.3 in Chapter 6). The synthetic benchmark has a known clean image, which real images do not have, so no PSNR can be reported for the dataset images, and their evaluation in Figure 4.2 is qualitative. The agreement of the measured behaviour with the stability analysis, namely a bounded output for the chosen parameters and a diverging output for the prototype, is the main verification of the design.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Comparison with existing work",
+   "num": "4.5"
+  },
+  {
+   "t": "p",
+   "text": "Table 4.4 compares the stabilised scheme with the methods on which it builds, using the synthetic scene of Section 4.3 and the mean gain over the noisy input. The values for the existing methods were measured in this work under the same conditions and are not taken from the cited publications.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "hds_cmp",
+   "caption": "Comparison of denoising methods on the synthetic scene: PSNR in dB for three noise levels and the mean gain over the noisy input.",
+   "header": [
+    "Method [reference]",
+    "σ = 0.05",
+    "σ = 0.08",
+    "σ = 0.12",
+    "Mean gain (dB)"
+   ],
+   "rows": [
+    [
+     "Noisy input",
+     "26.1",
+     "21.9",
+     "18.4",
+     "0.0"
+    ],
+    [
+     "Gaussian smoothing",
+     "26.4",
+     "26.3",
+     "26.0",
+     "+4.1"
+    ],
+    [
+     "Bilateral filtering [23]",
+     "38.2",
+     "34.0",
+     "27.7",
+     "+11.2"
+    ],
+    [
+     "HDS, prototype form [CITATION NEEDED]",
+     "5.0",
+     "5.0",
+     "5.0",
+     "-17.2"
+    ],
+    [
+     "Stabilised HDS (this work)",
+     "37.5",
+     "34.6",
+     "31.4",
+     "+12.3"
+    ]
+   ],
+   "widths": [
+    3.6,
+    1,
+    1,
+    1,
+    1.3
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/hds_benchmark.json"
+   ],
+   "num": "4.4"
+  },
+  {
+   "t": "p",
+   "text": "On this benchmark, stabilised HDS has the largest mean gain (+12.3 dB), followed by the bilateral filter (+11.2 dB). A texture test, in which a chromatin-like pattern is added inside a disc, gave a correlation of 0.37 between the filtered detail and the true pattern for stabilised HDS and 0.29 for the bilateral filter (0.50 for the noisy image), so the diffusion retains more of the fine structure than the bilateral filter.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Summary",
+   "num": "4.6"
+  },
+  {
+   "t": "p",
+   "text": "A stabilised HDS edge detector was designed, with a conduction coefficient bounded by 1 and a time step below 1/(4 + λ), and it produces a bounded output for every input. On additive noise it raises the PSNR by +12.3 dB on average, compared with -17.2 dB for the prototype form and +11.2 dB for bilateral filtering, and it supplies an edge indicator on a fixed scale for the feature analysis of Chapter 6.",
+   "noindent": false
+  },
+  {
+   "t": "chapter",
+   "n": 5,
+   "title": "Adaptive Principal Curvature Structure Detection and Cell Segmentation",
+   "label": "Chapter 5"
+  },
+  {
+   "t": "sec",
+   "title": "Overview and related work",
+   "num": "5.1"
+  },
+  {
+   "t": "p",
+   "text": "Peripheral blood smears contain red cells, platelets, background and the white cells that are to be classified. Reliable detection of the white cells is therefore required before any cell can be examined individually. Hessian-based multiscale filters enhance line-like and tubular structures by combining the eigenvalues of the second-derivative matrix of the image, as in the vesselness measure of [24]. The Adaptive Principal Curvature (APC) method of the project proposal combines the largest and the smallest principal curvature of the image in a similar way [CITATION NEEDED]. Classical cell segmentation relies on a global threshold [3] followed by a watershed transform that separates touching objects [4], and more recent methods learn the segmentation from annotated masks, for example with encoder-decoder networks [29], star-convex polygons [30] or generalist models [31].",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "Two properties of blood smears limit these approaches. First, vessel-enhancement filters were developed for vessels, which a smear does not contain, so the response of such a filter in a smear describes cell boundaries and thin structures instead. Second, an earlier version of the pipeline that thresholded the inverted grey image merged the red cells with the white cells, because both are darker than the background (documented in the technical report of that version). A further difficulty is specific to the dataset: the colour of the background alone predicts the class with a balanced accuracy of 0.823, whereas chance is 0.25, because the classes were imaged under different conditions.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "In this chapter, we report a structure and segmentation stage with three parts. An APC response layer, together with Laplacian-of-Gaussian (LoG) and Canny layers, describes the local structure of the image. A colour-based segmentation isolates every white cell, and a shortcut neutralisation replaces everything outside the cells by a constant colour, so that a classifier receives only cell pixels.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Design and operation",
+   "num": "5.2"
+  },
+  {
+   "t": "sub",
+   "title": "APC response layer",
+   "num": "5.2.1"
+  },
+  {
+   "t": "p",
+   "text": "The response is computed from the denoised grey image *I* scaled to [0, 1]. At every pixel, the Hessian matrix of the Gaussian-smoothed image of scale σ is formed, and its two eigenvalues are the principal curvatures κ~1~ ≥ κ~2~, as given in Equation 5.1.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "hessian",
+   "latex": "H=\\begin{pmatrix}I_{xx}&I_{xy}\\\\ I_{xy}&I_{yy}\\end{pmatrix}_{\\sigma},\\qquad \\kappa_1\\ge\\kappa_2\\ \\text{are the eigenvalues of }H",
+   "num": "5.1"
+  },
+  {
+   "t": "p",
+   "text": "The APC response of Equation 5.2 combines the absolute values of the two curvatures with the weight α.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "apc",
+   "latex": "\\mathrm{APC}=\\operatorname{clip}\\Bigl(\\sigma^{2}\\,g_{A}\\,\\bigl[\\alpha\\,|\\kappa_{2}|+(1-\\alpha)\\,|\\kappa_{1}|\\bigr],\\;0,\\;1\\Bigr)",
+   "num": "5.2"
+  },
+  {
+   "t": "p",
+   "text": "where *g*~A~ is a fixed gain. The factor σ^2^ normalises the response across scales. The gain is a constant of the configuration and not a function of the image, because a per-image rescaling would stretch the noise of an empty field to the same level as a real cell edge. The LoG layer is the scale-normalised absolute Laplacian of the Gaussian-smoothed image, as given in Equation 5.3.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "log",
+   "latex": "\\mathrm{LoG}=\\operatorname{clip}\\Bigl(\\sigma_L^{2}\\,g_{L}\\,\\bigl|\\nabla^{2}\\bigl(G_{\\sigma_L}*I\\bigr)\\bigr|,\\;0,\\;1\\Bigr)",
+   "num": "5.3"
+  },
+  {
+   "t": "p",
+   "text": "The Canny edge map [48] uses a high threshold computed from the Otsu threshold of the grey image and a low threshold equal to half of it. The values of the parameters of the three layers are listed in Table 5.1.",
+   "noindent": true
+  },
+  {
+   "t": "table",
+   "key": "apc_par",
+   "caption": "Parameters of the response layers.",
+   "header": [
+    "Layer",
+    "Parameter",
+    "Value",
+    "Unit"
+   ],
+   "rows": [
+    [
+     "APC",
+     "Scale σ",
+     "2.5",
+     "pixels"
+    ],
+    [
+     "APC",
+     "Weight α",
+     "0.6",
+     "dimensionless"
+    ],
+    [
+     "APC",
+     "Gain *g*~A~",
+     "12",
+     "dimensionless"
+    ],
+    [
+     "LoG",
+     "Scale σ~L~",
+     "4.0",
+     "pixels"
+    ],
+    [
+     "LoG",
+     "Gain *g*~L~",
+     "5",
+     "dimensionless"
+    ],
+    [
+     "Canny",
+     "Ratio of low to high threshold",
+     "0.5",
+     "dimensionless"
+    ]
+   ],
+   "widths": [
+    1.2,
+    3,
+    1.2,
+    1.8
+   ],
+   "align": [
+    "left",
+    "left",
+    "center",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "src/leukemia_pp/config.py (ResponseConfig)"
+   ],
+   "num": "5.1"
+  },
+  {
+   "t": "sub",
+   "title": "Cell and nucleus segmentation",
+   "num": "5.2.2"
+  },
+  {
+   "t": "p",
+   "text": "The segmentation uses colour instead of darkness. White cells, and blasts in particular, are strongly magenta or purple, whereas red cells and the background are pale and grey-blue, so the a^*^ axis of the CIE Lab colour space separates them with a large margin. The a^*^ channel is smoothed with a Gaussian of 1 pixel, and the foreground is the set of pixels above the threshold of Equation 5.4.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "thr",
+   "latex": "T=\\max\\bigl(T_{\\mathrm{Otsu}}(a_s),\\,T_{\\min}\\bigr),\\qquad \\text{foreground}=\\{a_s>T\\}",
+   "num": "5.4"
+  },
+  {
+   "t": "p",
+   "text": "where *a*~s~ is the smoothed a^*^ channel, *T*~Otsu~ is the threshold of Otsu's method and *T*~min~ = 8 is an absolute floor, below which a pixel is never a white cell. The foreground is opened with a disc of radius 1 pixel, objects smaller than 120 pixels are removed and holes are filled. Each connected component is split by a marker-controlled watershed on the negative distance transform, with the maxima of the distance transform of depth 1.5 pixels as markers. A split is accepted only if every resulting piece contains at least 120 pixels, which prevents the over-segmentation of a single cell. Cells that touch the image border are kept and flagged.",
+   "noindent": true
+  },
+  {
+   "t": "p",
+   "text": "Within each cell, the nucleus is searched only in the interior, that is, the cell eroded by 2 pixels, because the smoothing of the rim makes it brighter and every cell would otherwise appear to have two intensity classes. Otsu's threshold is computed on the smoothed L^*^ channel of the interior. A nucleus is accepted only if the mean L^*^ of the two classes differs by at least 8 units, if it contains at least 30 pixels and if it covers at least 5% of the cell. When any condition fails, no nucleus is reported for the cell. The parameters are listed in Table 5.2.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "seg_par",
+   "caption": "Parameters of the segmentation stage.",
+   "header": [
+    "Parameter",
+    "Value",
+    "Unit"
+   ],
+   "rows": [
+    [
+     "Smoothing scale of the a^*^ channel",
+     "1",
+     "pixels"
+    ],
+    [
+     "Absolute threshold floor *T*~min~",
+     "8",
+     "a^*^ units"
+    ],
+    [
+     "Opening radius",
+     "1",
+     "pixels"
+    ],
+    [
+     "Minimum cell area",
+     "120",
+     "pixels"
+    ],
+    [
+     "Depth of the distance-transform maxima",
+     "1.5",
+     "pixels"
+    ],
+    [
+     "Erosion of the cell before the nucleus search",
+     "2",
+     "pixels"
+    ],
+    [
+     "Minimum L^*^ contrast between nucleus and cytoplasm",
+     "8",
+     "L^*^ units"
+    ],
+    [
+     "Minimum nucleus area",
+     "30",
+     "pixels"
+    ],
+    [
+     "Minimum nucleus share of the cell area",
+     "0.05",
+     "dimensionless"
+    ]
+   ],
+   "widths": [
+    5,
+    1.2,
+    1.8
+   ],
+   "align": [
+    "left",
+    "center",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "src/leukemia_pp/config.py (SegmentationConfig)"
+   ],
+   "num": "5.2"
+  },
+  {
+   "t": "sub",
+   "title": "Shortcut neutralisation and cell isolation",
+   "num": "5.2.3"
+  },
+  {
+   "t": "p",
+   "text": "The neutralisation removes the information that identifies the acquisition and not the cell. The cell mask is dilated by 2 pixels to give the keep mask *K*. The background colour **b** is the median Lab value of the brighter half of the pixels outside *K*, which excludes the rims of red cells and debris. If at least 200 such pixels exist, the L^*^ channel is multiplied by a gain that brings the background to the neutral lightness *L*~0~ = 92, and the a^*^ and b^*^ channels are shifted so that the background becomes neutral, as given in Equation 5.5.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "wb",
+   "latex": "\\begin{aligned}L'&=\\operatorname{clip}\\bigl(g\\,L,\\,0,\\,100\\bigr),\\qquad a'=a-a_b,\\qquad b'=b-b_b,\\\\ g&=\\operatorname{clip}\\!\\Bigl(\\frac{L_0}{L_b},\\,0.7,\\,1.3\\Bigr)\\end{aligned}",
+   "num": "5.5"
+  },
+  {
+   "t": "p",
+   "text": "All pixels outside *K* are then set to the colour (*L*~0~, 0, 0). A grey version that keeps only L^*^/100 is also produced. Finally, a square window is cut around the bounding box of each cell, with the side given by Equation 5.6.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "crop",
+   "latex": "s=\\operatorname{round}\\bigl[(1+2m)\\,\\max(\\Delta y,\\Delta x)\\bigr]",
+   "num": "5.6"
+  },
+  {
+   "t": "p",
+   "text": "where Δ*y* and Δ*x* are the height and the width of the bounding box and *m* = 0.25 is the margin. Where the window leaves the image, it is padded with the neutral colour. All pixels except those of the cell itself, dilated by 2 pixels, are replaced by the neutral colour, so that neighbouring cells do not appear in the crop. The window is stored at 128 × 128 pixels and resized to 112 × 112 pixels for the encoder, a multiple of the 14-pixel patch size of the vision transformer used in Chapter 7.",
+   "noindent": true
+  },
+  {
+   "t": "sec",
+   "title": "Results",
+   "num": "5.3"
+  },
+  {
+   "t": "p",
+   "text": "The response layers of one image are shown in Figure 5.1, in which the denoised grey image is followed by the APC response, the LoG response and the Canny edges.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "layers",
+   "path": "paper/figures/stage_4_layers.png",
+   "caption": "Response layers of one image of the Early class. From left to right: denoised grey image, adaptive principal curvature, Laplacian of Gaussian and Canny edges.",
+   "width_cm": 14.0,
+   "src": [
+    "scripts/make_stage_figures.py"
+   ],
+   "num": "5.1"
+  },
+  {
+   "t": "p",
+   "text": "The APC response is high along cell outlines and thin structures and low inside flat regions (Figure 5.1), which agrees with the role of a boundary-sensitive map. Its use is limited to per-cell statistics, as described in Chapter 6. The segmentation of three images with touching cells is shown in Figure 5.2.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "seg_ex",
+   "path": "paper/figures/fig_examples.png",
+   "caption": "Cell segmentation. Left column: stain-normalised input. Right column: detected cell boundaries (green). Touching cells are split by the watershed step (middle row). Border-touching cells are retained and flagged.",
+   "width_cm": 9.5,
+   "src": [
+    "scripts/make_figures.py"
+   ],
+   "num": "5.2"
+  },
+  {
+   "t": "p",
+   "text": "Figure 5.2 shows that, in these examples, the red cells are not detected and touching white cells are separated. The intermediate results for one image of each class are shown in Figure 5.3, from the smoothed a^*^ score to the cell instances and the cell and nucleus outlines.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "seg_stage",
+   "path": "paper/figures/stage_6_segmentation.png",
+   "caption": "Segmentation for one image of each class. Top: smoothed a^*^ score. Middle: cell instances after watershed splitting (random colours; border-touching cells included). Bottom: cell (green) and nucleus (yellow) outlines on the denoised image.",
+   "width_cm": 13.0,
+   "src": [
+    "scripts/make_stage_figures.py"
+   ],
+   "num": "5.3"
+  },
+  {
+   "t": "p",
+   "text": "The outcome of the segmentation on the complete dataset is summarised in Table 5.3, in which the number of cells per image is given as the mean and the standard deviation (SD). The stage processed all 3256 images with 0 failures and found 36167 cells.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "cells",
+   "caption": "Segmentation outcome by class: cells found, cells per image, median cell area, share of cells touching the image border and share of cells for which a nucleus mask was returned.",
+   "header": [
+    "Class",
+    "Images",
+    "Cells",
+    "Cells per image (mean ± SD)",
+    "Median cell area (px)",
+    "Border-touching cells (%)",
+    "Nucleus found (%)"
+   ],
+   "rows": [
+    [
+     "Benign",
+     "504",
+     "3972",
+     "7.9 ± 3.5",
+     "357",
+     "25.4",
+     "16.2"
+    ],
+    [
+     "Early",
+     "985",
+     "7404",
+     "7.5 ± 3.0",
+     "472",
+     "25.7",
+     "7.3"
+    ],
+    [
+     "Pre",
+     "963",
+     "19775",
+     "20.5 ± 8.8",
+     "435",
+     "30.0",
+     "5.6"
+    ],
+    [
+     "Pro",
+     "804",
+     "5016",
+     "6.2 ± 2.6",
+     "392",
+     "22.6",
+     "9.1"
+    ],
+    [
+     "All",
+     "3256",
+     "36167",
+     "11.1",
+     "432",
+     "-",
+     "7.6"
+    ]
+   ],
+   "widths": [
+    1.1,
+    1,
+    1,
+    2,
+    1.4,
+    1.6,
+    1.4
+   ],
+   "align": [
+    "left",
+    "right",
+    "right",
+    "center",
+    "right",
+    "right",
+    "right"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/dataset_stats.json"
+   ],
+   "num": "5.3"
+  },
+  {
+   "t": "p",
+   "text": "The Pre class contains about 3.3 times as many cells per image as the Pro class (20.5 against 6.2). A nucleus was returned for only 7.6% of all cells, and the quality control flagged 1694 images in which no nucleus was resolved and 108 images in which most cells touch the border. Because of this high failure rate, nuclear measurements, for example the nucleus-to-cell area ratio, are not used for classification, and no values were imputed.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The cleaned image, in which everything outside the dilated cells is replaced by the neutral colour and the cells are white-balanced, is shown in Figure 5.4.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "clean",
+   "path": "paper/figures/stage_7_neutralise.png",
+   "caption": "Shortcut neutralisation. Top: stain-normalised images. Bottom: the same images with everything outside the cells replaced by a neutral fill and the cells white-balanced.",
+   "width_cm": 14.0,
+   "src": [
+    "scripts/make_stage_figures.py"
+   ],
+   "num": "5.4"
+  },
+  {
+   "t": "p",
+   "text": "The isolated crops that are passed to the encoder are shown in Figure 5.5 for one image of the Early class.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "crops",
+   "path": "paper/figures/stage_7b_crops.png",
+   "caption": "Outputs for one image of the Early class: the neutralised image, its grey version and the isolated 112 × 112 pixel crops of the first four cells.",
+   "width_cm": 14.0,
+   "src": [
+    "scripts/make_stage_figures.py"
+   ],
+   "num": "5.5"
+  },
+  {
+   "t": "p",
+   "text": "The effect of the neutralisation was measured with a shortcut audit. A random-forest classifier received only a single quantity, for example the mean background colour or a patch of the image corner that contains the scale bar, and its balanced accuracy was determined under five-fold cross-validation over blocks of 37 consecutive capture numbers (three seeds). The result is shown in Figure 5.6, and the complete list is given in Appendix B.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "audit",
+   "path": "thesis/figures/c_audit.png",
+   "caption": "Shortcut audit: balanced accuracy of a random-forest classifier that sees only the named quantity (chance level 0.25).",
+   "width_cm": 14.0,
+   "src": [
+    "docs/results/audit_full_dataset.json",
+    "thesis/scripts/make_charts.py"
+   ],
+   "num": "5.6"
+  },
+  {
+   "t": "p",
+   "text": "Figure 5.6 shows that the background colour alone predicts the class with a balanced accuracy of 0.823 for the raw images and 0.784 after stain normalisation, and that the scale-bar corner patch reaches 0.716. After neutralisation, the background colour is constant and the probe returns exactly the chance level (0.250), and the corner patch drops to 0.435. The mean colour of the cells, however, still predicts the class with 0.766 before and 0.798 after white balancing. The neutralisation therefore removes the background cues, but the cell colour can still reflect the staining and the session in addition to the disease.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The per-cell measurements of the cells that do not touch the border are summarised in Table 5.4.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "feat",
+   "caption": "Per-cell features by class (median and interquartile range, in parentheses) for cells that do not touch the image border. GLCM: grey-level co-occurrence matrix.",
+   "header": [
+    "Feature",
+    "Benign (n = 2964)",
+    "Early (n = 5502)",
+    "Pre (n = 13852)",
+    "Pro (n = 3884)"
+   ],
+   "rows": [
+    [
+     "Cell area (px)",
+     "360 (205 to 552)",
+     "486 (426 to 550)",
+     "447 (352 to 565)",
+     "401 (346 to 459)"
+    ],
+    [
+     "Equivalent diameter (px)",
+     "21.4 (16.2 to 26.5)",
+     "24.9 (23.3 to 26.5)",
+     "23.9 (21.2 to 26.8)",
+     "22.6 (21.0 to 24.2)"
+    ],
+    [
+     "Aspect ratio",
+     "1.38 (1.26 to 1.57)",
+     "1.36 (1.25 to 1.49)",
+     "1.36 (1.28 to 1.48)",
+     "1.38 (1.27 to 1.52)"
+    ],
+    [
+     "Solidity",
+     "0.95 (0.93 to 0.96)",
+     "0.96 (0.95 to 0.97)",
+     "0.96 (0.95 to 0.97)",
+     "0.96 (0.96 to 0.97)"
+    ],
+    [
+     "Circularity",
+     "0.92 (0.82 to 0.96)",
+     "0.93 (0.89 to 0.96)",
+     "0.94 (0.89 to 0.96)",
+     "0.94 (0.91 to 0.97)"
+    ],
+    [
+     "Mean L^*^",
+     "66.1 (61.1 to 70.1)",
+     "62.7 (59.9 to 65.1)",
+     "68.5 (65.7 to 71.3)",
+     "68.4 (65.1 to 71.4)"
+    ],
+    [
+     "Mean a^*^",
+     "28.2 (21.6 to 36.4)",
+     "34.1 (30.3 to 38.2)",
+     "22.2 (19.1 to 25.2)",
+     "35.8 (32.4 to 39.7)"
+    ],
+    [
+     "Mean b^*^",
+     "-43.7 (-53.3 to -36.7)",
+     "-50.7 (-55.5 to -46.5)",
+     "-37.2 (-41.4 to -32.9)",
+     "-46.5 (-51.4 to -42.3)"
+    ],
+    [
+     "GLCM contrast",
+     "3.07 (1.37 to 5.54)",
+     "2.85 (2.20 to 3.66)",
+     "2.27 (1.73 to 3.08)",
+     "2.60 (1.91 to 3.64)"
+    ],
+    [
+     "GLCM homogeneity",
+     "0.53 (0.45 to 0.65)",
+     "0.55 (0.51 to 0.59)",
+     "0.57 (0.53 to 0.61)",
+     "0.57 (0.54 to 0.61)"
+    ],
+    [
+     "Entropy",
+     "2.78 (1.98 to 3.19)",
+     "2.76 (2.55 to 2.97)",
+     "2.59 (2.41 to 2.79)",
+     "2.79 (2.59 to 3.02)"
+    ],
+    [
+     "Mean APC response",
+     "0.23 (0.17 to 0.34)",
+     "0.24 (0.20 to 0.28)",
+     "0.22 (0.17 to 0.28)",
+     "0.21 (0.18 to 0.26)"
+    ],
+    [
+     "Mean LoG response",
+     "0.30 (0.21 to 0.46)",
+     "0.32 (0.26 to 0.38)",
+     "0.27 (0.19 to 0.35)",
+     "0.28 (0.23 to 0.35)"
+    ]
+   ],
+   "widths": [
+    2.2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/feature_stats.json"
+   ],
+   "num": "5.4"
+  },
+  {
+   "t": "p",
+   "text": "The median cell area is smallest in the Benign class (360 px) and largest in the Early class (486 px). The outline measures aspect ratio, solidity and circularity are nearly identical in the four classes. The colour differs more: the median a^*^ value is 22.2 in the Pre class, 28.2 in the Benign class, 34.1 in the Early class and 35.8 in the Pro class. The statistics are descriptive; cells of the same image are not independent, so no significance tests are given.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Implementation and measurement",
+   "num": "5.4"
+  },
+  {
+   "t": "p",
+   "text": "The stage is implemented in Python with the libraries scikit-image [49] and OpenCV [48]. All parameters belong to a frozen configuration object whose hash is stored with every output, and the preprocessing of the 3256 images took 10.5 minutes. The measured time of the segmentation, the feature extraction and the three response layers together is 81.2 ms per image on a CPU. Automated tests with synthetic fields of known geometry cover the segmentation, the neutralisation and the response layers, and the complete test suite of 189 tests passed with 0 failures.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The dataset contains no ground-truth masks, so the segmentation could not be scored by overlap measures such as the Sørensen-Dice score or the Jaccard score, and no claim is made about its accuracy. It was checked on example images (Figures 5.2 and 5.3) and by consistency tests, and the quality-control counts of Table 5.3 document where it fails, above all in the nucleus step. The audit of Figure 5.6 is the measurement of the neutralisation: the intended removal of the background cue is confirmed by the chance-level result, and the remaining cell-colour cue is quantified instead of being assumed away.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Comparison with existing work",
+   "num": "5.5"
+  },
+  {
+   "t": "p",
+   "text": "Table 5.5 places the segmentation of this chapter next to the approaches mentioned in Section 5.1. Only the properties that follow from the method descriptions are compared, because no common ground truth is available to compare accuracy.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "seg_cmp",
+   "caption": "Segmentation approaches: principle and need for annotated masks.",
+   "header": [
+    "Approach [reference]",
+    "Principle",
+    "Annotated masks needed to train",
+    "Used in this work"
+   ],
+   "rows": [
+    [
+     "Global threshold on the grey image [3]",
+     "Single intensity threshold",
+     "No",
+     "No: merged red and white cells in an earlier version"
+    ],
+    [
+     "Watershed transform [4]",
+     "Flooding of the distance transform from markers",
+     "No",
+     "Yes, to split touching cells"
+    ],
+    [
+     "U-Net [29]",
+     "Encoder-decoder network",
+     "Yes",
+     "No"
+    ],
+    [
+     "Star-convex polygons [30]",
+     "Learned polygon prediction for each object",
+     "Yes",
+     "No"
+    ],
+    [
+     "Cellpose [31]",
+     "Generalist network trained on many cell types",
+     "Yes, for training of the model",
+     "No"
+    ],
+    [
+     "Colour threshold on a^*^ with watershed (this work)",
+     "Threshold of the a^*^ channel, then watershed",
+     "No",
+     "Yes"
+    ]
+   ],
+   "widths": [
+    3.2,
+    3,
+    2,
+    2.8
+   ],
+   "align": [
+    "left",
+    "left",
+    "left",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "src/leukemia_pp/segmentation.py"
+   ],
+   "num": "5.5"
+  },
+  {
+   "t": "p",
+   "text": "The proposed combination needs no annotation, which suits a dataset without masks. Its disadvantage is that its accuracy is unmeasured, whereas the learned methods could be evaluated if masks were available.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "Within this work, the usefulness of the structure layers can be compared through the balanced accuracy of a logistic classifier on image-mean features of each group, under contiguous folds with an embargo of 37 capture numbers (Table 5.6). The chance level is 0.25.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "layer_cmp",
+   "caption": "Balanced accuracy of a logistic classifier that receives only one group of hand-made per-cell features (image mean).",
+   "header": [
+    "Feature group",
+    "Number of features",
+    "Balanced accuracy"
+   ],
+   "rows": [
+    [
+     "Shape",
+     "10",
+     "0.528"
+    ],
+    [
+     "Texture (GLCM, entropy)",
+     "5",
+     "0.662"
+    ],
+    [
+     "APC response layer",
+     "3",
+     "0.571"
+    ],
+    [
+     "LoG response layer",
+     "3",
+     "0.507"
+    ]
+   ],
+   "widths": [
+    4,
+    2,
+    2
+   ],
+   "align": [
+    "left",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/stage_ablation.json"
+   ],
+   "num": "5.6"
+  },
+  {
+   "t": "p",
+   "text": "The APC layer (0.571) is more informative than the LoG layer (0.507) and than the shape measures (0.528), with the texture features (0.662) the highest of the four, each from only three to ten numbers.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Summary",
+   "num": "5.6"
+  },
+  {
+   "t": "p",
+   "text": "An APC structure layer, a colour-based cell segmentation and a shortcut neutralisation were designed and run on all 3256 images, producing 36167 isolated cell crops. The neutralisation reduces the background cue from a balanced accuracy of 0.823 to the chance level, but the cell colour still predicts the class with 0.798. Nucleus segmentation succeeded for only a minority of cells, and the accuracy of the segmentation could not be scored because no masks exist.",
+   "noindent": false
+  },
+  {
+   "t": "chapter",
+   "n": 6,
+   "title": "Bidimensional Ensemble Empirical Mode Decomposition and Pure-IMF Selection",
+   "label": "Chapter 6"
+  },
+  {
+   "t": "sec",
+   "title": "Overview and related work",
+   "num": "6.1"
+  },
+  {
+   "t": "p",
+   "text": "Cells in a smear appear at several spatial scales: the fine granularity of the chromatin, the outline of the nucleus and the extent of the whole cell, on top of a slowly varying illumination. Empirical Mode Decomposition (EMD) splits a signal into Intrinsic Mode Functions (IMFs), ordered from fast to slow oscillation, and a residue, without a predefined basis [25]. The Ensemble Empirical Mode Decomposition (EEMD) averages the decompositions of several noise-perturbed copies of the signal to reduce the mixing of scales between modes [26]. For images, a fast bidimensional method builds the envelopes with order-statistic filters whose window follows the spacing of the extrema, instead of interpolating scattered points [27].",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The project proposal names a Fast Bidimensional Empirical Mode Decomposition (FBEMD), the bidimensional ensemble variant (BEEMD) and the selection of pure IMFs as the feature source of the classifier [CITATION NEEDED]. The cited methods do not define when a mode is pure, so the criterion used here is a design choice of this work.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "In this chapter, we report a BEEMD with order-statistic envelopes and an interpretable selection rule for pure IMFs, which is based on the characteristic spatial scale and the energy of each mode. The implementation combines the fast envelope construction with the ensemble averaging, so that both aspects named in the proposal are covered, and the decomposition is deterministic because the noise is seeded.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Design and operation",
+   "num": "6.2"
+  },
+  {
+   "t": "sub",
+   "title": "Decomposition",
+   "num": "6.2.1"
+  },
+  {
+   "t": "p",
+   "text": "The input is the luminance of the stain-normalised image, L^*^ divided by 100, without denoising. The decomposition into *K* modes is given in Equation 6.1.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "emd_sum",
+   "latex": "I(x,y)=\\sum_{k=1}^{K}\\mathrm{IMF}_k(x,y)+r_K(x,y)",
+   "num": "6.1"
+  },
+  {
+   "t": "p",
+   "text": "where *r*~K~ is the residue, which contains the illumination and the slowest structures. The residue is defined as the difference between the image and the sum of the modes, so that the reconstruction is exact whatever the number of modes that were found. Each mode is extracted by sifting. The local maxima and minima of the current function *h* are detected in a 3 × 3 neighbourhood, and the upper and lower envelopes are formed by a maximum or minimum filter followed by a mean filter of the same window, as given in Equation 6.2.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "sift",
+   "latex": "\\begin{aligned}h_{j+1}&=h_j-\\tfrac12\\bigl(e^{\\max}_j+e^{\\min}_j\\bigr),\\\\ e^{\\max}_j&=\\mathcal{U}_w\\bigl(\\mathcal{M}^{\\max}_w h_j\\bigr),\\qquad e^{\\min}_j=\\mathcal{U}_w\\bigl(\\mathcal{M}^{\\min}_w h_j\\bigr)\\end{aligned}",
+   "num": "6.2"
+  },
+  {
+   "t": "p",
+   "text": "where 𝓜^max^~w~ and 𝓜^min^~w~ are the maximum and the minimum filter of window *w* and 𝓤~w~ is the mean filter. The window follows the spacing of the extrema, as given in Equation 6.3.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "win",
+   "latex": "w=\\max\\bigl(3,\\ \\operatorname{odd}(\\operatorname{round}(d))\\bigr),\\qquad d=\\min\\bigl(d_{\\max},\\,d_{\\min}\\bigr)",
+   "num": "6.3"
+  },
+  {
+   "t": "p",
+   "text": "where *d*~max~ and *d*~min~ are the median distances from each maximum or minimum to its nearest neighbour of the same kind, and odd(·) leaves an odd integer unchanged and maps an even integer to the next odd integer. The sifting stops when the normalised squared change of Equation 6.4 falls below a tolerance or after a maximum number of sifts.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "sd",
+   "latex": "\\mathrm{SD}_j=\\frac{\\sum_{x,y}\\bigl(h_j-h_{j+1}\\bigr)^{2}}{\\sum_{x,y}h_j^{2}}<\\varepsilon_{\\mathrm{SD}}",
+   "num": "6.4"
+  },
+  {
+   "t": "sub",
+   "title": "Ensemble averaging",
+   "num": "6.2.2"
+  },
+  {
+   "t": "p",
+   "text": "The decomposition is repeated for *N* copies of the image to which noise is added in cancelling pairs, and the *k*-th modes are averaged, as given in Equation 6.5.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "ens",
+   "latex": "\\mathrm{IMF}_k=\\frac1N\\sum_{i=1}^{N}\\mathrm{IMF}_k^{(i)},\\qquad I^{(i)}=I\\pm\\eta,\\quad \\eta=a\\,\\mathrm{std}(I)\\,\\mathcal{N}(0,1)",
+   "num": "6.5"
+  },
+  {
+   "t": "p",
+   "text": "where *a* is the noise amplitude as a fraction of the standard deviation of the image. The signs of the added noise alternate between consecutive realisations so that the injected noise cancels in the mean, and a mode that is missing in a realisation contributes zero. The random generator is seeded, which makes the result reproducible.",
+   "noindent": true
+  },
+  {
+   "t": "sub",
+   "title": "Selection of pure modes",
+   "num": "6.2.3"
+  },
+  {
+   "t": "p",
+   "text": "A mode is regarded as pure detail if it describes structure at the scale of cells and not pixel noise or illumination drift. The characteristic spatial period of mode *k* is the inverse of the radial centroid of its power spectrum, as given in Equation 6.6.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "period",
+   "latex": "P_k=\\frac{1}{\\bar f_k},\\qquad \\bar f_k=\\frac{\\sum_{\\mathbf f}\\|\\mathbf f\\|\\,\\bigl|F_k(\\mathbf f)\\bigr|^{2}}{\\sum_{\\mathbf f}\\bigl|F_k(\\mathbf f)\\bigr|^{2}}",
+   "num": "6.6"
+  },
+  {
+   "t": "p",
+   "text": "where *F*~k~ is the Fourier transform of the mode after removal of its mean and multiplication by a Hann window, which avoids the leakage that a slow ramp would otherwise produce, and ‖**f**‖ is the radial frequency in cycles per pixel. The selection rule of Equation 6.7 keeps a mode if its period lies in a plausible band and if it carries a minimum share of the detail energy.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "rule",
+   "latex": "\\begin{aligned}\\text{keep IMF}_k&\\iff P_{\\min}\\le P_k\\le P_{\\max}\\ \\ \\text{and}\\ \\ \\frac{E_k}{\\sum_j E_j}\\ge \\theta,\\\\ E_k&=\\sum_{x,y}\\mathrm{IMF}_k(x,y)^{2}\\end{aligned}",
+   "num": "6.7"
+  },
+  {
+   "t": "p",
+   "text": "The kept modes are summed into the pure-IMF image. The parameters of the stage are listed in Table 6.1.",
+   "noindent": true
+  },
+  {
+   "t": "table",
+   "key": "beemd_par",
+   "caption": "Parameters of the BEEMD stage and of the pure-IMF selection.",
+   "header": [
+    "Parameter",
+    "Symbol",
+    "Value",
+    "Unit"
+   ],
+   "rows": [
+    [
+     "Number of modes",
+     "*K*",
+     "4",
+     "modes"
+    ],
+    [
+     "Ensemble size",
+     "*N*",
+     "8",
+     "realisations"
+    ],
+    [
+     "Noise amplitude",
+     "*a*",
+     "0.2",
+     "fraction of the image standard deviation"
+    ],
+    [
+     "Maximum number of sifts",
+     "-",
+     "8",
+     "sifts"
+    ],
+    [
+     "Sifting tolerance",
+     "ε~SD~",
+     "0.2",
+     "dimensionless"
+    ],
+    [
+     "Minimum period",
+     "*P*~min~",
+     "3",
+     "pixels"
+    ],
+    [
+     "Maximum period",
+     "*P*~max~",
+     "48",
+     "pixels"
+    ],
+    [
+     "Minimum energy share",
+     "θ",
+     "0.01",
+     "dimensionless"
+    ],
+    [
+     "Random seed",
+     "-",
+     "0",
+     "-"
+    ]
+   ],
+   "widths": [
+    3.2,
+    1.1,
+    1,
+    3
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "src/leukemia_pp/config.py (BEEMDConfig)",
+    "src/leukemia_pp/emd.py"
+   ],
+   "num": "6.1"
+  },
+  {
+   "t": "sub",
+   "title": "Features",
+   "num": "6.2.4"
+  },
+  {
+   "t": "p",
+   "text": "For every cell, the mean, the standard deviation and the mean over the outer rim of 2 pixels of the pure-IMF image are computed, together with the energy of each of the four modes inside the cell, defined as the mean of the squared mode over the cell. This gives seven numbers per cell, three for the pure-IMF layer and four for the mode energies.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Results",
+   "num": "6.3"
+  },
+  {
+   "t": "p",
+   "text": "The decomposition of one image of the Early class into four modes and a residue is shown in Figure 6.1. The title of each mode gives its characteristic period, its share of the detail energy and whether the selection rule keeps it.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "beemd",
+   "path": "paper/figures/stage_5_beemd.png",
+   "caption": "BEEMD and pure-IMF selection for the luminance of an image of the Early class. The four IMFs are ordered from fine to coarse. Also shown are the residue, the sum of the selected (pure) modes and the difference between the input and the sum of all modes and the residue, which is zero up to rounding.",
+   "width_cm": 14.0,
+   "src": [
+    "docs/results/stage_examples.json",
+    "scripts/make_stage_figures.py"
+   ],
+   "num": "6.1"
+  },
+  {
+   "t": "p",
+   "text": "The numerical values for this image are listed in Table 6.2.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "beemd_ex",
+   "caption": "Decomposition of the example image of Figure 6.1.",
+   "header": [
+    "Quantity",
+    "IMF 1",
+    "IMF 2",
+    "IMF 3",
+    "IMF 4"
+   ],
+   "rows": [
+    [
+     "Characteristic period (pixels)",
+     "3.8",
+     "7.5",
+     "11.7",
+     "19.9"
+    ],
+    [
+     "Share of the detail energy (%)",
+     "12.8",
+     "15.0",
+     "19.5",
+     "52.8"
+    ],
+    [
+     "Kept as pure",
+     "yes",
+     "yes",
+     "yes",
+     "yes"
+    ]
+   ],
+   "widths": [
+    3.4,
+    1,
+    1,
+    1,
+    1
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": "Largest reconstruction error: 1.19e-07.",
+   "src": [
+    "docs/results/stage_examples.json"
+   ],
+   "num": "6.2"
+  },
+  {
+   "t": "p",
+   "text": "Figure 6.1 and Table 6.2 show that the periods increase from 3.8 to 19.9 pixels from the first to the fourth mode, and that the reconstruction error is 1.2e-07, which is zero up to rounding. Over the complete dataset of 3256 images, the first mode was kept in 99.97% of the images and each of the other three modes in 100% of the images, and there was no image in which no mode was kept. With the chosen thresholds, the rule therefore removes almost no mode and acts nearly as a pass-through on this dataset.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The cell-level energies of the modes differ between the classes (Table 6.3). The statistics are computed for the cells that do not touch the image border.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "imf_cls",
+   "caption": "Per-cell BEEMD features by class (median over cells).",
+   "header": [
+    "Feature",
+    "Benign",
+    "Early",
+    "Pre",
+    "Pro"
+   ],
+   "rows": [
+    [
+     "Mean of the pure-IMF image",
+     "-0.062",
+     "-0.063",
+     "-0.066",
+     "-0.065"
+    ],
+    [
+     "Energy of IMF 1",
+     "0.0007",
+     "0.0009",
+     "0.0008",
+     "0.0006"
+    ],
+    [
+     "Energy of IMF 2",
+     "0.0007",
+     "0.0009",
+     "0.0009",
+     "0.0008"
+    ],
+    [
+     "Energy of IMF 3",
+     "0.0009",
+     "0.0009",
+     "0.0011",
+     "0.0009"
+    ],
+    [
+     "Energy of IMF 4",
+     "0.0019",
+     "0.0019",
+     "0.0019",
+     "0.0016"
+    ]
+   ],
+   "widths": [
+    3,
+    1.2,
+    1.2,
+    1.2,
+    1.2
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/stage_layer_stats.json"
+   ],
+   "num": "6.3"
+  },
+  {
+   "t": "p",
+   "text": "The class differences are small compared with the spread within each class, so no single mode separates the classes. Their joint contribution was measured with a classifier on hand-made features. A logistic classifier received the image-mean features of one group or of a combination of groups, and was evaluated with five contiguous folds with an embargo of 37 capture numbers and three rotations of the fold boundaries. The result is shown in Figure 6.2 and Table 6.4.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "stage_abl",
+   "path": "thesis/figures/c_stage_ablation.png",
+   "caption": "Balanced accuracy of a logistic classifier on hand-made features (chance level 0.25). (a) Each feature group alone. (b) Groups added step by step.",
+   "width_cm": 14.0,
+   "src": [
+    "docs/results/stage_ablation.json",
+    "thesis/scripts/make_charts.py"
+   ],
+   "num": "6.2"
+  },
+  {
+   "t": "table",
+   "key": "stage_abl",
+   "caption": "Balanced accuracy of the hand-made feature groups, alone and in combination (mean over three rotations of the fold boundaries).",
+   "header": [
+    "Feature group",
+    "Number of features",
+    "Balanced accuracy",
+    "SD over rotations"
+   ],
+   "rows": [
+    [
+     "shape (morphological)",
+     "10",
+     "0.528",
+     "0.002"
+    ],
+    [
+     "texture (GLCM, entropy)",
+     "5",
+     "0.662",
+     "0.002"
+    ],
+    [
+     "APC response layer",
+     "3",
+     "0.571",
+     "0.001"
+    ],
+    [
+     "LoG response layer",
+     "3",
+     "0.507",
+     "0.001"
+    ],
+    [
+     "HDS edge indicator",
+     "3",
+     "0.551",
+     "0.002"
+    ],
+    [
+     "pure-IMF layer (BEEMD)",
+     "3",
+     "0.515",
+     "0.002"
+    ],
+    [
+     "IMF energies (BEEMD)",
+     "4",
+     "0.446",
+     "0.003"
+    ],
+    [
+     "shape + texture",
+     "15",
+     "0.719",
+     "0.004"
+    ],
+    [
+     "shape + texture + APC + LoG",
+     "21",
+     "0.825",
+     "0.002"
+    ],
+    [
+     "shape + texture + APC + LoG + HDS edge",
+     "24",
+     "0.850",
+     "0.003"
+    ],
+    [
+     "... + pure-IMF layer and IMF energies",
+     "31",
+     "0.875",
+     "0.001"
+    ]
+   ],
+   "widths": [
+    5,
+    1.3,
+    1.4,
+    1.4
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/stage_ablation.json",
+    "scripts/analysis_stage_ablation.py"
+   ],
+   "num": "6.4"
+  },
+  {
+   "t": "p",
+   "text": "Each group alone is above the chance level of 0.25 (Figure 6.2), the pure-IMF layer with 0.515 and the mode energies with 0.446. Added to the other groups, the features raise the balanced accuracy step by step from 0.719 (shape and texture) to 0.825 with the APC and LoG layers, 0.850 with the HDS edge indicator and 0.875 with the BEEMD features. The gain of the BEEMD features is 2.6 percentage points, and the gain of the HDS edge indicator is 2.5 percentage points. The standard deviation over the rotations is at most 0.004, so the steps are larger than the variation caused by the fold boundaries; no interval over the session groups was computed for these values.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Implementation and measurement",
+   "num": "6.4"
+  },
+  {
+   "t": "p",
+   "text": "The stage is implemented in Python with the filters of SciPy, and a nearest-neighbour search is used to find the spacing of the extrema. It is covered by automated tests, and the complete test suite of 189 tests passed with 0 failures. Like the HDS stage, it is disabled in the standard run and enabled in a separate pass that processed all 3256 images.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The measured time of the stage is 752.5 ms per image on a CPU, which is 83% of the 904 ms of the complete chain (Figure 6.3). For the 3256 images, this corresponds to about 41 minutes, computed from the per-image time. The ensemble of 8 realisations multiplies the cost of a single decomposition by 8.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "timing",
+   "path": "thesis/figures/c_timing.png",
+   "caption": "Processing time of each stage for one image of 224 × 224 pixels on a CPU.",
+   "width_cm": 13.0,
+   "src": [
+    "docs/results/stage_examples.json",
+    "thesis/scripts/make_charts.py"
+   ],
+   "num": "6.3"
+  },
+  {
+   "t": "p",
+   "text": "The exactness of the reconstruction is verified numerically (Table 6.2). The decomposition has no ground truth against which the modes could be scored, so the selection rule is validated only indirectly, through the contribution of its output to classification in Figure 6.2.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Comparison with existing work",
+   "num": "6.5"
+  },
+  {
+   "t": "p",
+   "text": "Table 6.5 compares the decomposition used here with the methods on which it builds. The comparison concerns the construction of the method, because the original publications report their own tests on other signals.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "emd_cmp",
+   "caption": "Empirical mode decomposition methods: construction and properties.",
+   "header": [
+    "Method [reference]",
+    "Envelope construction",
+    "Noise assistance",
+    "Selection of modes"
+   ],
+   "rows": [
+    [
+     "EMD [25]",
+     "Interpolation through local extrema",
+     "None",
+     "Not specified"
+    ],
+    [
+     "EEMD [26]",
+     "Interpolation through local extrema",
+     "Ensemble of noise-added copies",
+     "Not specified"
+    ],
+    [
+     "Fast and adaptive bidimensional EMD [27]",
+     "Order-statistic filters with window from extrema spacing",
+     "None",
+     "Not specified"
+    ],
+    [
+     "BEEMD with pure-IMF selection (this work)",
+     "Order-statistic filters with window from extrema spacing",
+     "Seeded ensemble with alternating signs",
+     "Scale and energy rule (Equation 6.7)"
+    ]
+   ],
+   "widths": [
+    3.2,
+    3,
+    2.4,
+    2.4
+   ],
+   "align": [
+    "left",
+    "left",
+    "left",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "src/leukemia_pp/emd.py"
+   ],
+   "num": "6.5"
+  },
+  {
+   "t": "p",
+   "text": "The proposed combination keeps the speed of the order-statistic envelopes and adds the noise assistance of the ensemble method, with a rule for the selection whose thresholds are explicit parameters. The effectiveness of the rule is limited on this dataset, as shown in Section 6.3.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Summary",
+   "num": "6.6"
+  },
+  {
+   "t": "p",
+   "text": "A BEEMD stage with order-statistic envelopes and a pure-IMF selection based on the spatial period and the energy of each mode was designed and run on all 3256 images, with an exact reconstruction (1.2e-07). The selection rule keeps nearly every mode on this dataset, and the BEEMD features raise the balanced accuracy of the hand-made classifier from 0.850 to 0.875, at 753 ms per image, which is the largest share of the processing time.",
+   "noindent": false
+  },
+  {
+   "t": "chapter",
+   "n": 7,
+   "title": "Attention-Based Classification and Session-Aware Detection",
+   "label": "Chapter 7"
+  },
+  {
+   "t": "sec",
+   "title": "Overview and related work",
+   "num": "7.1"
+  },
+  {
+   "t": "p",
+   "text": "The final blocks of the system turn the isolated cell crops into a decision for the image. Training a deep network from scratch on a few thousand images is unreliable, so transfer learning from a source task is the usual way to obtain good features [33]. How well features transfer depends on the architecture and on the source data [34]. Vision transformers [9] trained by self-supervision [10, 36] provide general features without labels, and DinoBloom continues such training on a large collection of single-cell images from hematology [11]. The simplest reproducible use of such a model is to keep it frozen, compute one embedding per cell and train a small head on top.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "An image of a smear contains several cells but has only one label, which is a multiple-instance problem. Attention-based pooling weights the instances and forms an image-level representation whose size does not depend on the number of instances [37]. Low-rank adaptation (LoRA) allows the encoder itself to be adapted with few additional parameters [38]. The proposal of this project names a recurrent network trained by fractional-order back-propagation through time (FBPTAT) as the classifier [CITATION NEEDED].",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The reliability of the reported accuracy depends as much on the evaluation as on the model. Data leakage is a documented cause of overoptimistic results in machine-learning-based science [13], and failures of evaluation are common in medical imaging [12, 39]. Classifiers can rely on shortcuts that correlate with the label in a dataset but have no relation to the disease [40, 41]. Blocked cross-validation is the recognised remedy where observations are dependent [43], and a leakage-aware benchmark has been reported for leukemia detection [46]. For the dataset used here, no patient identifiers are available, so the group structure has to be inferred.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "In this chapter, we report an attention-based classifier on frozen DinoBloom-S features of isolated cells, evaluated with contiguous session-aware folds that carry an embargo, together with a shortcut audit, a calibration of the output probabilities and a comparison with an adapted encoder. The FBPTAT network of the proposal was not implemented in this work, and no result for it is reported.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Design and operation",
+   "num": "7.2"
+  },
+  {
+   "t": "sub",
+   "title": "Session groups and folds",
+   "num": "7.2.1"
+  },
+  {
+   "t": "p",
+   "text": "The images of each class are numbered in the order of capture. Images with adjacent numbers have more similar backgrounds than random pairs of the same class (Chapter 3), so they probably originate from the same slide or session. The images of each class are sorted by number and cut into five consecutive stretches. Fold *k* uses the *k*-th stretch of every class as the test set and the stretch two positions later as the validation set. Training images that are too close to a held-out image are removed, as given in Equation 7.1.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "embargo",
+   "latex": "\\text{remove training image } i \\iff \\exists\\, j\\in\\mathcal{H}_c:\\ |n_i-n_j|\\le \\delta,\\qquad \\delta=37",
+   "num": "7.1"
+  },
+  {
+   "t": "p",
+   "text": "where *n*~i~ is the capture number of image *i*, 𝓗~c~ is the set of test and validation images of the same class *c* and δ is the embargo. Duplicate files are kept in the same group. Blocks of 37 consecutive numbers form 90 groups, which serve as the units of the bootstrap. The sizes of the sets are given in Table 7.1.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "folds",
+   "caption": "Number of images in the training, validation and test sets of each fold of the headline model.",
+   "header": [
+    "Fold",
+    "Training",
+    "Validation",
+    "Test"
+   ],
+   "rows": [
+    [
+     "1",
+     "1508",
+     "652",
+     "652"
+    ],
+    [
+     "2",
+     "1361",
+     "651",
+     "652"
+    ],
+    [
+     "3",
+     "1511",
+     "649",
+     "652"
+    ],
+    [
+     "4",
+     "1509",
+     "652",
+     "651"
+    ],
+    [
+     "5",
+     "1511",
+     "652",
+     "649"
+    ]
+   ],
+   "widths": [
+    1,
+    1.4,
+    1.4,
+    1.4
+   ],
+   "align": [
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/cv_dinobloom_s_frozen_mil.json"
+   ],
+   "num": "7.1"
+  },
+  {
+   "t": "sub",
+   "title": "Classifier",
+   "num": "7.2.2"
+  },
+  {
+   "t": "p",
+   "text": "Each cell crop of 112 × 112 pixels is normalised with the ImageNet mean and standard deviation inside the encoder and converted by the frozen DinoBloom-S encoder, a vision transformer with a patch size of 14 pixels, into an embedding **h**~k~ of 384 numbers. The embeddings are computed once and stored. The head projects each embedding to 256 hidden units and weights the cells by gated attention, as given in Equation 7.2.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "attn",
+   "latex": "\\begin{aligned}z_k&=\\mathrm{GELU}(Wh_k+b),\\\\ a_k&=\\frac{\\exp\\{\\mathbf{w}^{\\top}[\\tanh(Vz_k)\\odot\\sigma(Uz_k)]\\}}{\\sum_{j=1}^{K}\\exp\\{\\mathbf{w}^{\\top}[\\tanh(Vz_j)\\odot\\sigma(Uz_j)]\\}}\\end{aligned}",
+   "num": "7.2"
+  },
+  {
+   "t": "p",
+   "text": "where *K* is the number of cells of the image, *W*, *V*, *U*, **w** and *b* are learned parameters, σ is the logistic function and ⊙ is the element-wise product. The weights *a*~k~ add up to 1 over the valid cells of the image. The image representation and the class probabilities follow from Equation 7.3.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "bag",
+   "latex": "\\mathbf{b}=\\sum_{k=1}^{K}a_k\\,z_k,\\qquad \\hat{\\mathbf{p}}=\\operatorname{softmax}(C\\,\\mathbf{b})",
+   "num": "7.3"
+  },
+  {
+   "t": "p",
+   "text": "where *C* is the linear classification layer with four outputs. Because the weights sum to 1, the representation does not grow with the number of cells, which differs strongly between the classes. The head has 165,509 trainable parameters, and the encoder is not changed. The settings of the training are listed in Table 7.2.",
+   "noindent": true
+  },
+  {
+   "t": "table",
+   "key": "train_par",
+   "caption": "Parameters of the headline model.",
+   "header": [
+    "Parameter",
+    "Value",
+    "Unit"
+   ],
+   "rows": [
+    [
+     "Input size of the encoder",
+     "112 × 112",
+     "pixels"
+    ],
+    [
+     "Embedding dimension",
+     "384",
+     "-"
+    ],
+    [
+     "Hidden units of the head",
+     "256",
+     "-"
+    ],
+    [
+     "Attention dimension",
+     "128",
+     "-"
+    ],
+    [
+     "Dropout",
+     "0.2",
+     "-"
+    ],
+    [
+     "Trainable parameters",
+     "165,509",
+     "-"
+    ],
+    [
+     "Optimiser",
+     "AdamW",
+     "-"
+    ],
+    [
+     "Learning rate of the head",
+     "0.001",
+     "-"
+    ],
+    [
+     "Weight decay",
+     "0.05",
+     "-"
+    ],
+    [
+     "Batch size",
+     "16",
+     "images"
+    ],
+    [
+     "Warm-up",
+     "10",
+     "% of the steps"
+    ],
+    [
+     "Maximum number of epochs",
+     "30",
+     "epochs"
+    ],
+    [
+     "Patience of early stopping",
+     "8",
+     "epochs"
+    ],
+    [
+     "Label smoothing",
+     "0.1",
+     "-"
+    ],
+    [
+     "Gradient clipping",
+     "1.0",
+     "norm"
+    ],
+    [
+     "Cells per image during training",
+     "at most 24",
+     "cells"
+    ],
+    [
+     "Cells per image during evaluation",
+     "at most 64",
+     "cells"
+    ],
+    [
+     "Random seed",
+     "0",
+     "-"
+    ],
+    [
+     "Device",
+     "CPU",
+     "-"
+    ]
+   ],
+   "widths": [
+    4,
+    1.6,
+    1.6
+   ],
+   "align": [
+    "left",
+    "center",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/cv_dinobloom_s_frozen_mil_config.json",
+    "src/leukemia_ml/config.py"
+   ],
+   "num": "7.2"
+  },
+  {
+   "t": "sub",
+   "title": "Training objective",
+   "num": "7.2.3"
+  },
+  {
+   "t": "p",
+   "text": "The loss is the cross-entropy with label smoothing and class weights, as given in Equation 7.4.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "loss",
+   "latex": "\\mathcal{L}=-\\sum_{c=1}^{4}w_c\\,\\tilde y_c\\log\\hat p_c,\\qquad \\tilde y_c=(1-\\varepsilon)\\,y_c+\\frac{\\varepsilon}{4},\\quad w_c\\propto\\sqrt{\\frac{N}{4\\,n_c}}",
+   "num": "7.4"
+  },
+  {
+   "t": "p",
+   "text": "where *y*~c~ is the one-hot label, ε = 0.1 is the smoothing, *n*~c~ is the number of training images of class *c*, *N* is their total and the weights are normalised to a mean of 1. The inverse-square-root weighting compensates for the unequal class sizes without over-weighting the smallest class. The learning rate rises linearly during the warm-up and then decays along a cosine, as given in Equation 7.5.",
+   "noindent": true
+  },
+  {
+   "t": "eq",
+   "key": "lr",
+   "latex": "\\eta(t)=\\begin{cases}\\eta_0\\,\\dfrac{t+1}{t_w}, & t<t_w\\\\[6pt] \\dfrac{\\eta_0}{2}\\Bigl[1+\\cos\\Bigl(\\pi\\,\\dfrac{t-t_w}{t_{\\mathrm{tot}}-t_w}\\Bigr)\\Bigr], & t\\ge t_w\\end{cases}",
+   "num": "7.5"
+  },
+  {
+   "t": "p",
+   "text": "where *t* is the step, *t*~w~ is the number of warm-up steps, *t*~tot~ is the total number of steps of the 30-epoch budget and η~0~ is the peak learning rate. Training stops when the validation macro-F1 has not improved for eight epochs, and the weights of the best epoch are kept.",
+   "noindent": true
+  },
+  {
+   "t": "sub",
+   "title": "Calibration",
+   "num": "7.2.4"
+  },
+  {
+   "t": "p",
+   "text": "The probabilities are calibrated by temperature scaling [50], in which the logits **z** are divided by a single temperature *T* that is fitted on the validation stretch by minimising the negative log-likelihood, as given in Equation 7.6. The calibration quality is measured by the expected calibration error (ECE) of Equation 7.7.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "temp",
+   "latex": "\\hat{\\mathbf{p}}=\\operatorname{softmax}(\\mathbf{z}/T)",
+   "num": "7.6"
+  },
+  {
+   "t": "eq",
+   "key": "ece",
+   "latex": "\\mathrm{ECE}=\\sum_{b=1}^{15}\\frac{n_b}{N}\\,\\bigl|\\mathrm{acc}_b-\\mathrm{conf}_b\\bigr|",
+   "num": "7.7"
+  },
+  {
+   "t": "p",
+   "text": "where the predictions are grouped into 15 equal-width bins of confidence, *n*~b~ is the number of predictions in bin *b*, and acc~b~ and conf~b~ are their accuracy and mean confidence.",
+   "noindent": true
+  },
+  {
+   "t": "sub",
+   "title": "Statistical evaluation",
+   "num": "7.2.5"
+  },
+  {
+   "t": "p",
+   "text": "Balanced accuracy is the mean of the per-class recalls and is the primary measure, because the classes are unequal [47]. Macro-F1 is the mean over the classes of the harmonic mean of precision and recall. The one-vs-rest area under the receiver operating characteristic curve (AUROC), the sensitivity and the specificity of the benign-versus-malignant decision, in which the Early, Pre and Pro classes count as positive, and the calibration error are also reported. All measures are computed from the out-of-fold predictions of the five folds pooled. A 95% confidence interval (CI) comes from a cluster bootstrap that resamples whole groups [51, 52] with 1000 resamples, and paired comparisons use the same resampling for both variants with Holm's correction [53].",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Adaptation of the encoder",
+   "num": "7.2.6"
+  },
+  {
+   "t": "p",
+   "text": "To test whether adapting the encoder improves the result, low-rank adapters [38] were inserted into the query-key-value and output projections of every attention block of the encoder, as given in Equation 7.8.",
+   "noindent": false
+  },
+  {
+   "t": "eq",
+   "key": "lora",
+   "latex": "W'=W+\\frac{\\alpha}{r}\\,B\\,A,\\qquad A\\in\\mathbb{R}^{r\\times d_{\\mathrm{in}}},\\ \\ B\\in\\mathbb{R}^{d_{\\mathrm{out}}\\times r}",
+   "num": "7.8"
+  },
+  {
+   "t": "p",
+   "text": "where *W* is the frozen weight matrix, *A* and *B* are the trained matrices, *r* = 8 is the rank and α = 16 the scale. *B* is initialised with zeros, so that the adapted model equals the pretrained one at the start. The head, the adapters and the encoder were trained with the learning rates 0.001, 0.0002 and 1e-05, for at most 12 epochs with a patience of 4, with augmentation by flips, rotations, scale jitter, stain-colour jitter and grey-scale conversion, on a GPU.",
+   "noindent": true
+  },
+  {
+   "t": "sec",
+   "title": "Results",
+   "num": "7.3"
+  },
+  {
+   "t": "sub",
+   "title": "Headline result",
+   "num": "7.3.1"
+  },
+  {
+   "t": "p",
+   "text": "The headline result for the 3256 images, with every image tested once by a model that did not train on it, is listed in Table 7.3.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "headline",
+   "caption": "Headline result of the frozen DinoBloom-S encoder with the attention head on isolated, neutralised cell crops. Out-of-fold predictions of the five contiguous folds (embargo 37) are pooled; the interval is a 95% cluster-bootstrap interval over groups.",
+   "header": [
+    "Metric",
+    "Pooled",
+    "95% CI",
+    "Per-fold mean ± SD"
+   ],
+   "rows": [
+    [
+     "Balanced accuracy",
+     "0.968",
+     "0.955 to 0.978",
+     "0.968 ± 0.019"
+    ],
+    [
+     "Macro-F1",
+     "0.967",
+     "0.950 to 0.978",
+     "0.967 ± 0.024"
+    ],
+    [
+     "AUROC (one-vs-rest)",
+     "0.995",
+     "-",
+     "0.996 ± 0.004"
+    ],
+    [
+     "Sensitivity (malignant versus benign)",
+     "0.990",
+     "-",
+     "-"
+    ],
+    [
+     "Specificity (malignant versus benign)",
+     "0.960",
+     "-",
+     "-"
+    ],
+    [
+     "ECE before calibration (per-fold mean)",
+     "-",
+     "-",
+     "0.121 ± 0.017"
+    ],
+    [
+     "ECE after temperature scaling (pooled)",
+     "0.010",
+     "-",
+     "-"
+    ]
+   ],
+   "widths": [
+    4,
+    1.3,
+    2,
+    2.4
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/cv_dinobloom_s_frozen_mil.json"
+   ],
+   "num": "7.3"
+  },
+  {
+   "t": "p",
+   "text": "The pooled confusion matrix and the balanced accuracy of each fold are shown in Figure 7.1.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "cm",
+   "path": "paper/figures/fig_confusion.png",
+   "caption": "(a) Pooled out-of-fold confusion matrix of the headline model (counts; rows are the true classes). (b) Balanced accuracy of each of the five folds.",
+   "width_cm": 13.0,
+   "src": [
+    "docs/results/cv_dinobloom_s_frozen_mil.json",
+    "scripts/make_figures.py"
+   ],
+   "num": "7.1"
+  },
+  {
+   "t": "p",
+   "text": "The headline model reaches a balanced accuracy of 0.968 (95% CI 0.955 to 0.978), and 104 of the 3256 images (3.2%) are misclassified (Figure 7.1a). The balanced accuracy of the folds ranges from 0.943 to 0.989 (Figure 7.1b). The most frequent confusions are Pre called Early (16 images), Pre called Pro (15) and Early called Benign (14), so the errors fall mostly between neighbouring maturation stages. The per-class measures are listed in Table 7.4.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "perclass",
+   "caption": "Per-class measures of the headline model on the pooled out-of-fold predictions (one-vs-rest AUROC and average precision for the probabilities).",
+   "header": [
+    "Class",
+    "Images",
+    "Recall",
+    "Precision",
+    "AUROC",
+    "Average precision"
+   ],
+   "rows": [
+    [
+     "Benign",
+     "504",
+     "0.960",
+     "0.947",
+     "0.996",
+     "0.986"
+    ],
+    [
+     "Early",
+     "985",
+     "0.973",
+     "0.971",
+     "0.995",
+     "0.984"
+    ],
+    [
+     "Pre",
+     "963",
+     "0.957",
+     "0.973",
+     "0.988",
+     "0.986"
+    ],
+    [
+     "Pro",
+     "804",
+     "0.980",
+     "0.973",
+     "0.999",
+     "0.993"
+    ]
+   ],
+   "widths": [
+    1.2,
+    1,
+    1.2,
+    1.2,
+    1.2,
+    1.6
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/cv_dinobloom_s_frozen_mil.json",
+    "docs/results/curve_summary.json"
+   ],
+   "num": "7.4"
+  },
+  {
+   "t": "p",
+   "text": "The curves from which AUROC and average precision are computed are shown in Figure 7.2.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "roc",
+   "path": "paper/figures/fig_roc_pr.png",
+   "caption": "Discrimination of each class from the other three on the pooled out-of-fold predictions. (a) Receiver operating characteristic curves. (b) Precision-recall curves.",
+   "width_cm": 13.0,
+   "src": [
+    "docs/results/curve_summary.json",
+    "scripts/make_figures.py"
+   ],
+   "num": "7.2"
+  },
+  {
+   "t": "p",
+   "text": "Figure 7.2 shows that all curves hug the upper left corner. The Pre class is the weakest (AUROC 0.988) and the Pro class the strongest (0.999), in agreement with the confusion matrix. These values describe this dataset under this protocol and are not a promise for other laboratories.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Training behaviour",
+   "num": "7.3.2"
+  },
+  {
+   "t": "p",
+   "text": "The training of the head in the five folds is shown in Figure 7.3.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "training",
+   "path": "paper/figures/fig_training.png",
+   "caption": "Training of the attention head in each of the five folds. (a) Training loss. (b) Validation balanced accuracy. (c) Learning rate by epoch.",
+   "width_cm": 14.0,
+   "src": [
+    "docs/results/cv_run/fold0/train_log.jsonl",
+    "scripts/make_figures.py"
+   ],
+   "num": "7.3"
+  },
+  {
+   "t": "p",
+   "text": "The loss falls within a few epochs and flattens near 0.38 (Figure 7.3a). With label smoothing of 0.1 over four classes, the smallest attainable value of the loss without class weights is 0.35, so the head has essentially converged. Training stopped after 18, 14, 12, 17, 23 epochs in the five folds, when the validation macro-F1 had not improved for eight epochs, and the validation balanced accuracy fluctuates within a band (Figure 7.3b), which is why the weights of the best epoch are kept.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Calibration",
+   "num": "7.3.3"
+  },
+  {
+   "t": "p",
+   "text": "The calibration of the probabilities after temperature scaling is shown in Figure 7.4, and the values for each fold are listed in Table 7.5.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "rel",
+   "path": "paper/figures/fig_reliability.png",
+   "caption": "Calibration of the temperature-scaled probabilities on the pooled out-of-fold predictions. (a) Reliability diagram: observed accuracy against mean confidence in ten confidence bins. (b) Histogram of the confidence of correct and incorrect predictions (logarithmic scale).",
+   "width_cm": 13.0,
+   "src": [
+    "docs/results/cv_run/predictions.csv",
+    "scripts/make_figures.py"
+   ],
+   "num": "7.4"
+  },
+  {
+   "t": "table",
+   "key": "calib",
+   "caption": "Temperature and expected calibration error of each fold before and after temperature scaling.",
+   "header": [
+    "Fold",
+    "Temperature *T*",
+    "ECE before",
+    "ECE after"
+   ],
+   "rows": [
+    [
+     "1",
+     "0.381",
+     "0.135",
+     "0.019"
+    ],
+    [
+     "2",
+     "0.241",
+     "0.097",
+     "0.046"
+    ],
+    [
+     "3",
+     "0.333",
+     "0.137",
+     "0.010"
+    ],
+    [
+     "4",
+     "0.478",
+     "0.126",
+     "0.015"
+    ],
+    [
+     "5",
+     "0.548",
+     "0.110",
+     "0.018"
+    ],
+    [
+     "Mean",
+     "0.396",
+     "0.121",
+     "0.021"
+    ]
+   ],
+   "widths": [
+    1.2,
+    1.8,
+    1.6,
+    1.6
+   ],
+   "align": [
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/cv_run/fold0/metrics.json (and folds 1 to 4)"
+   ],
+   "num": "7.5"
+  },
+  {
+   "t": "p",
+   "text": "The fitted temperatures range from 0.24 to 0.55. A temperature below 1 means that the raw probabilities were under-confident, and scaling lowered the mean calibration error of the folds from 0.121 to 0.021 (Table 7.5). The pooled error after scaling is 0.010 (Figure 7.4a). Correct predictions are concentrated at confidences close to 1, whereas wrong predictions are spread over lower confidences (Figure 7.4b). The temperature was fitted on one dataset, and the calibration must be checked again for any new data.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Dependence on the number of cells",
+   "num": "7.3.4"
+  },
+  {
+   "t": "p",
+   "text": "Whether images with few detected cells are harder, and how concentrated the attention is, is shown in Figure 7.5.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "cells",
+   "path": "paper/figures/fig_cells.png",
+   "caption": "(a) Accuracy of the headline model by the number of cells found in the image (n is the number of images). (b) Distribution of the largest attention weight in an image, by class.",
+   "width_cm": 13.0,
+   "src": [
+    "docs/results/cells_summary.json",
+    "scripts/make_figures.py"
+   ],
+   "num": "7.5"
+  },
+  {
+   "t": "p",
+   "text": "Images in which the pipeline found one to three cells are classified correctly in 87.4% of the cases (n = 294), against 98.4% for six to eight cells (n = 929) and 98.6% for nine to twelve cells (n = 565) (Figure 7.5a). The cause was not investigated: images with few cells give the model less evidence to pool, and the segmentation may have missed cells. The Pre class, which has many cells per image, has the smallest largest-attention weights (Figure 7.5b).",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Attention and saliency",
+   "num": "7.3.5"
+  },
+  {
+   "t": "p",
+   "text": "The attention of the head for one correctly classified image of each class is shown in Figure 7.6.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "attn",
+   "path": "paper/figures/fig_attention.png",
+   "caption": "Attention of the headline model for one correctly classified test image of each class (fold 1). Left: the most-attended cell. Right: attention weight of each cell, in descending order, with the uniform weight as a dashed line.",
+   "width_cm": 7.5,
+   "src": [
+    "docs/results/xai_summary.json",
+    "scripts/analysis_xai.py",
+    "scripts/crop_xai_fig.py"
+   ],
+   "num": "7.6"
+  },
+  {
+   "t": "p",
+   "text": "In the examples of Figure 7.6, a few cells carry most of the weight in images with few cells and the weight is spread more evenly in the image with many cells. Over the 584 test images of fold 1 with at least three cells, the normalised entropy of the attention was 0.88 on average (1 for uniform attention), the largest weight was 2.25 times the uniform weight, and the correlation of the attention with the cell area was weak and inconsistent (mean Spearman correlation 0.28, standard deviation 0.44 between images). The attention is therefore broad and mildly selective, and it does not simply favour large cells. It describes how the model weights the cells and is not evidence that these cells are causally relevant.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "Gradient-weighted class activation maps [54] were also computed and checked with the randomisation tests recommended in [42]. The maps of the frozen encoder were nearly uniform over the cell, and in the deletion test the removal of the pixels ranked most salient lowered the mean probability of the true class from 0.89 to 0.68, whereas the removal of random pixels lowered it to 0.22; a faithful map should give the opposite order. These maps were therefore not used.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Embedding map",
+   "num": "7.3.6"
+  },
+  {
+   "t": "p",
+   "text": "The structure of the embeddings is visualised in Figure 7.7, in which the image embeddings are projected to two dimensions by t-distributed stochastic neighbour embedding (t-SNE) [CITATION NEEDED].",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "embed",
+   "path": "paper/figures/fig_embedding.png",
+   "caption": "Two-dimensional t-SNE projection of the image embeddings of the frozen encoder (mean over the cells of an image, after reduction to 50 principal components). (a) Coloured by class. (b) Coloured by the capture-order segment.",
+   "width_cm": 13.0,
+   "src": [
+    "docs/results/embedding_summary.json",
+    "scripts/make_embedding_fig.py"
+   ],
+   "num": "7.7"
+  },
+  {
+   "t": "p",
+   "text": "The Benign images form compact groups that lie apart from the others, whereas the Early, Pre and Pro images occupy neighbouring regions that overlap in places (Figure 7.7a). The silhouette coefficient of the class labels in the space of 50 principal components is 0.08, which is low, so the classes are not well-separated clusters. The capture-order segments are mixed over most regions (Figure 7.7b), with a silhouette coefficient of -0.02. A two-dimensional projection cannot exclude session information in other directions of the embedding space.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "What the classifier relies on",
+   "num": "7.3.7"
+  },
+  {
+   "t": "p",
+   "text": "Five versions of the input were compared with a faster probe, in which the embeddings of the cells of an image are averaged and a multinomial logistic regression is fitted, with three rotations of the fold boundaries. Variant A is the isolated, neutralised cell used by the headline model, so its value (0.959) differs from the headline value (0.968), which uses the attention head. The result is listed in Table 7.6 and plotted in Figure 7.8.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "ablation",
+   "caption": "Effect of the input representation on balanced accuracy for a frozen DinoBloom-S encoder and a logistic head (five contiguous folds, embargo 37, three rotations). Differences are paired against variant A and the p value is Holm-adjusted over the four comparisons.",
+   "header": [
+    "Variant",
+    "Balanced accuracy",
+    "95% CI",
+    "Difference from A (95% CI)",
+    "p (Holm)"
+   ],
+   "rows": [
+    [
+     "A. clean RGB, isolated cell (reference)",
+     "0.959",
+     "0.944 to 0.973",
+     "-",
+     "-"
+    ],
+    [
+     "B. clean grayscale, isolated cell (no stain colour)",
+     "0.940",
+     "0.923 to 0.958",
+     "-0.018 (-0.027, -0.010)",
+     "0.004"
+    ],
+    [
+     "C. normalised RGB, background visible",
+     "0.975",
+     "0.964 to 0.987",
+     "+0.016 (+0.007, +0.028)",
+     "0.004"
+    ],
+    [
+     "D. raw RGB, background visible",
+     "0.978",
+     "0.967 to 0.988",
+     "+0.019 (+0.010, +0.029)",
+     "0.004"
+    ],
+    [
+     "E. tabular shape+texture+curvature (no pixels)",
+     "0.825",
+     "0.797 to 0.852",
+     "-0.135 (-0.158, -0.114)",
+     "0.004"
+    ]
+   ],
+   "widths": [
+    4.2,
+    1.2,
+    1.8,
+    2.4,
+    1
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/ablation_sources_contiguous.json"
+   ],
+   "num": "7.6"
+  },
+  {
+   "t": "fig",
+   "key": "ablation",
+   "path": "paper/figures/fig_ablation.png",
+   "caption": "Balanced accuracy of the five input variants A to E with 95% cluster-bootstrap intervals over session groups (contiguous folds, embargo 37).",
+   "width_cm": 10.5,
+   "src": [
+    "docs/results/ablation_sources_contiguous.json",
+    "scripts/make_figures.py"
+   ],
+   "num": "7.8"
+  },
+  {
+   "t": "p",
+   "text": "Removing the stain colour (variant B) lowers the balanced accuracy by 0.018, so colour contributes a measurable but small part (Table 7.6). Letting the model see the background, after stain normalisation (C) or raw (D), raises it by 0.016 and 0.019, and both differences are statistically clear (Holm-adjusted p = 0.004, the smallest value possible with 1000 resamples). The hand-made shape, texture and curvature features alone (E) reach 0.825, well below every encoder-based variant (Figure 7.8). The background therefore gives extra accuracy that has nothing to do with the cells, which is why the headline model is deliberately not given it.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Evaluation design",
+   "num": "7.3.8"
+  },
+  {
+   "t": "p",
+   "text": "If neighbouring images leak information, removing the training images near the test images must lower the accuracy more than removing the same number of training images at random. This was tested for random-block folds and for contiguous folds with an increasing gap, as listed in Tables 7.7 and 7.8 and shown in Figure 7.9.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "purge",
+   "caption": "Random-block folds: training images within the purge distance of a test image are removed and compared with the removal of the same number of images at random (balanced accuracy, mean over five folds and two fold seeds).",
+   "header": [
+    "Purge distance",
+    "Training images",
+    "Purged",
+    "Random removal"
+   ],
+   "rows": [
+    [
+     "0",
+     "2605",
+     "0.973",
+     "0.972"
+    ],
+    [
+     "37",
+     "1620",
+     "0.960",
+     "0.969"
+    ],
+    [
+     "75",
+     "954",
+     "0.930",
+     "0.965"
+    ],
+    [
+     "150",
+     "361",
+     "0.744",
+     "0.954"
+    ]
+   ],
+   "widths": [
+    1.6,
+    1.6,
+    1.4,
+    1.6
+   ],
+   "align": [
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/leakage_analysis.json",
+    "scripts/analysis_leakage.py"
+   ],
+   "num": "7.7"
+  },
+  {
+   "t": "table",
+   "key": "gap",
+   "caption": "Contiguous folds with an increasing gap between the training images and the test segment, compared with random removal of the same number of images (balanced accuracy, mean over five folds, one run per setting).",
+   "header": [
+    "Gap",
+    "Training images",
+    "Encoder, gap",
+    "Encoder, random",
+    "Hand-made, gap",
+    "Hand-made, random"
+   ],
+   "rows": [
+    [
+     "0",
+     "2605",
+     "0.964",
+     "0.964",
+     "0.833",
+     "0.831"
+    ],
+    [
+     "37",
+     "2368",
+     "0.959",
+     "0.964",
+     "0.824",
+     "0.832"
+    ],
+    [
+     "75",
+     "2125",
+     "0.953",
+     "0.960",
+     "0.813",
+     "0.829"
+    ],
+    [
+     "150",
+     "1665",
+     "0.944",
+     "0.961",
+     "0.786",
+     "0.830"
+    ],
+    [
+     "225",
+     "1274",
+     "0.932",
+     "0.960",
+     "0.761",
+     "0.829"
+    ],
+    [
+     "300",
+     "944",
+     "0.843",
+     "0.901",
+     "0.699",
+     "0.765"
+    ]
+   ],
+   "widths": [
+    1,
+    1.4,
+    1.4,
+    1.5,
+    1.5,
+    1.6
+   ],
+   "align": [
+    "center",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/leakage_analysis.json",
+    "scripts/analysis_leakage.py"
+   ],
+   "num": "7.8"
+  },
+  {
+   "t": "fig",
+   "key": "leak",
+   "path": "paper/figures/fig_leakage.png",
+   "caption": "Dependence of accuracy on proximity in capture number. (a) Random-block folds: purging (solid) against random removal (dashed). (b) Contiguous folds: increasing gap (solid) against random removal (dashed), for DinoBloom-S features and for hand-made features.",
+   "width_cm": 14.0,
+   "src": [
+    "docs/results/leakage_analysis.json",
+    "scripts/make_figures.py"
+   ],
+   "num": "7.9"
+  },
+  {
+   "t": "p",
+   "text": "With random-block folds, purging the training images within a distance of 75 capture numbers gives 0.930, whereas removing the same number at random gives 0.965; at a distance of 150, the values are 0.744 and 0.954 (Table 7.7). With contiguous folds, a gap of 225 gives 0.932 against 0.960 for the encoder features and 0.761 against 0.829 for the hand-made features (Table 7.8). At a gap of 300, the training sets are small, and even random removal lowers the accuracy (0.901), so this setting does not isolate proximity. Under the same classifier, random blocks give 0.969 and contiguous folds with the embargo of 37 give 0.959. Nearby images thus carry class-relevant information, and the hand-made features depend on proximity more than the encoder features do. The analyses are single runs without confidence intervals, so they show a consistent pattern and not precise estimates.",
+   "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Adaptation of the encoder",
+   "num": "7.3.9"
+  },
+  {
+   "t": "p",
+   "text": "The low-rank adaptation of the encoder (run g01) was trained on a GPU with the same five folds. The comparison with the frozen encoder is listed in Table 7.9 and shown in Figure 7.10.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "ft",
+   "caption": "Frozen encoder against low-rank adaptation under the same five contiguous folds (embargo 37).",
+   "header": [
+    "Model",
+    "Balanced accuracy",
+    "95% CI",
+    "Macro-F1",
+    "AUROC",
+    "Sensitivity",
+    "Specificity"
+   ],
+   "rows": [
+    [
+     "Frozen DinoBloom-S with attention head (headline)",
+     "0.968",
+     "0.955 to 0.978",
+     "0.967",
+     "0.995",
+     "0.990",
+     "0.960"
+    ],
+    [
+     "DinoBloom-S with low-rank adaptation (g01)",
+     "0.917",
+     "0.898 to 0.935",
+     "0.907",
+     "0.988",
+     "0.970",
+     "0.958"
+    ]
+   ],
+   "widths": [
+    3.6,
+    1.2,
+    1.7,
+    1.1,
+    1.1,
+    1.2,
+    1.2
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "results_for_paper/g01_lora_dinobloom_s/cv_summary.json",
+    "docs/results/cv_dinobloom_s_frozen_mil.json"
+   ],
+   "num": "7.9"
+  },
+  {
+   "t": "fig",
+   "key": "ft_models",
+   "path": "thesis/figures/c_models.png",
+   "caption": "Frozen encoder (headline) against low-rank adaptation (g01). (a) Recall per class. (b) Balanced accuracy of each fold.",
+   "width_cm": 13.0,
+   "src": [
+    "results_for_paper/g01_lora_dinobloom_s/cv_summary.json",
+    "docs/results/cv_dinobloom_s_frozen_mil.json",
+    "thesis/scripts/make_charts.py"
+   ],
+   "num": "7.10"
+  },
+  {
+   "t": "p",
+   "text": "The training curves of the adapted model in the five folds and its pooled confusion matrix are shown in Figures 7.11 and 7.12.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "ft_curves",
+   "path": "results_for_paper/figs/FT-CURVES.png",
+   "caption": "Training curves of the low-rank adaptation in the five folds: training loss, validation macro-F1 (star: best epoch) and learning rate.",
+   "width_cm": 14.0,
+   "src": [
+    "results_for_paper/g01_lora_dinobloom_s/fold0_train_log.jsonl (folds 0 to 4)",
+    "scripts/make_ft_figures.py"
+   ],
+   "num": "7.11"
+  },
+  {
+   "t": "fig",
+   "key": "ft_cm",
+   "path": "results_for_paper/figs/FT-CM.png",
+   "caption": "Pooled out-of-fold confusion matrix of the low-rank adaptation (g01).",
+   "width_cm": 8.0,
+   "src": [
+    "results_for_paper/g01_lora_dinobloom_s/cv_summary.json",
+    "scripts/make_ft_figures.py"
+   ],
+   "num": "7.12"
+  },
+  {
+   "t": "p",
+   "text": "The adapted model is lower in every fold, by 1.5 to 7.0 percentage points, and 5.1 percentage points lower when pooled (Figure 7.10b). The recall of the Benign and Pro classes is almost unchanged (0.958 and 0.978), whereas it falls from 0.973 to 0.882 for the Early class and from 0.957 to 0.849 for the Pre class (Figure 7.10a). The additional errors are mostly Early and Pre images called Pro (81 and 75) and Pre images called Benign (45) (Figure 7.12). The training curves (Figure 7.11) show normal learning in all folds, so the lower accuracy is not caused by a failed run.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "Two explanations are possible, and neither was tested: the frozen encoder already contains the information that is needed, or the adapters learned cues that are specific to a session and do not hold across the embargo boundary. Only one of the eight fine-tuning configurations that were prepared was run to completion within the available compute, so the result cannot show whether the lower accuracy is caused by the adaptation method, by the encoder or by the settings.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Implementation and measurement",
+   "num": "7.4"
+  },
+  {
+   "t": "p",
+   "text": "The classifier is implemented in Python with PyTorch [55] and the model library timm [56]; the optimiser is AdamW [57], which decouples the weight decay from the gradient update of Adam [58], and the audit and the logistic probes use scikit-learn [59]. The weights of DinoBloom-S are loaded from the openly released checkpoint [11]. Training with a frozen encoder runs on a CPU, because the embeddings of the cells are computed once: the five folds together took 33 minutes (7.8, 5.9, 5.5, 7.6, 6.0 minutes per fold). The low-rank adaptation ran on a GPU session of the Kaggle platform with mixed precision and took 52 minutes for the five folds. The software is covered by 189 automated tests, which passed with 0 failures; they include a test that an interrupted and resumed training of the frozen model is identical to an uninterrupted one.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "Single images can be classified through a command-line interface that runs the complete chain, from the raw image to the class, the probability of each class, the probability of a malignant class and the attention weight of each cell. It requires the stored weights of the head and the weight file of DinoBloom-S. The graphical user interface of the project (block 7 of Figure 1.1) was developed separately and is not described here; it presents the result of the same chain to the user, and this document describes the quantities that the chain provides. The system is a research prototype and not a medical device.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The measured behaviour agrees with the design in two respects. The calibration error falls as expected after temperature scaling (0.121 to 0.021), and the isolation of the cells removes the background shortcut that the audit of Chapter 5 detected. The measured accuracy cannot be compared with a simulation, because there is none; it is bounded by the limits of the evaluation, which are stated in Section 7.5.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Comparison with existing work",
+   "num": "7.5"
+  },
+  {
+   "t": "p",
+   "text": "Table 7.10 places the measured results next to the classification approaches that are listed in the project proposal. The accuracies of the cited approaches are quoted from the proposal, their sources could not be identified, and their datasets and evaluation protocols are not known. They are therefore not comparable with the values of this work, which are balanced accuracies under a session-aware protocol with an embargo.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "cmp",
+   "caption": "Classification approaches: values listed in the project proposal and measured results of this work.",
+   "header": [
+    "Reference",
+    "Method",
+    "Reported or measured value",
+    "Dataset and protocol"
+   ],
+   "rows": [
+    [
+     "[CITATION NEEDED]",
+     "Artificial neural network",
+     "Accuracy 95.2%",
+     "Not known"
+    ],
+    [
+     "[CITATION NEEDED]",
+     "K-means and fuzzy c-means clustering",
+     "Accuracy 96% to 98%",
+     "Not known"
+    ],
+    [
+     "[CITATION NEEDED]",
+     "k-nearest neighbours",
+     "Accuracy 95.87%",
+     "Not known"
+    ],
+    [
+     "[CITATION NEEDED]",
+     "Deep neural network",
+     "Accuracy 98.21%",
+     "Not known"
+    ],
+    [
+     "[CITATION NEEDED]",
+     "Convolutional network with data augmentation (VGG16, VGG19, Xception)",
+     "Accuracy 92.48%",
+     "Not known"
+    ],
+    [
+     "[CITATION NEEDED]",
+     "Denoising auto-encoder network",
+     "Accuracy 95%",
+     "Not known"
+    ],
+    [
+     "This work",
+     "Hand-made features (shape, texture, APC, LoG, HDS edge, BEEMD) with a logistic head",
+     "Balanced accuracy 0.875",
+     "Four classes, contiguous folds, embargo 37"
+    ],
+    [
+     "This work",
+     "DinoBloom-S with low-rank adaptation",
+     "Balanced accuracy 0.917",
+     "Four classes, contiguous folds, embargo 37"
+    ],
+    [
+     "This work",
+     "Frozen DinoBloom-S with attention head",
+     "Balanced accuracy 0.968",
+     "Four classes, contiguous folds, embargo 37"
+    ]
+   ],
+   "widths": [
+    1.6,
+    4.4,
+    2.4,
+    2.6
+   ],
+   "align": [
+    "left",
+    "left",
+    "left",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/stage_ablation.json",
+    "docs/results/cv_dinobloom_s_frozen_mil.json",
+    "results_for_paper/g01_lora_dinobloom_s/cv_summary.json"
+   ],
+   "num": "7.10"
+  },
+  {
+   "t": "p",
+   "text": "The classifier of this work is the best of the three configurations that were measured with the same folds and embargo. The hand-made features of blocks 2 to 4, which are the natural input of a feature-based classifier such as the proposed FBPTAT network, reach a balanced accuracy of 0.875, which is lower than that of the frozen encoder but far above the chance level of 0.25. Studies on public leukemia datasets frequently report evaluation on random image-level splits (the literature was not audited systematically), and the protocol of this work differs, so its numbers should not be ranked against theirs. The evaluation of this chapter has five limits. There are no patient identifiers, and the groups are a proxy. All classes appear to come from different sessions, so classification cannot be separated from the identification of the session. There is one dataset and no external test set. The pretraining collection of DinoBloom may include related data, which could not be verified. The calibration was fitted and tested on the same dataset.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Summary",
+   "num": "7.6"
+  },
+  {
+   "t": "p",
+   "text": "An attention-based classifier on frozen DinoBloom-S features of isolated cells reaches a balanced accuracy of 0.968 (95% CI 0.955 to 0.978) under session-aware folds with an embargo, with a sensitivity of 0.990 and a specificity of 0.960 for the malignant classes, and a calibration error of 0.010. Adapting the encoder lowered the balanced accuracy to 0.917, the background alone gives a higher accuracy than the isolated cells, and removing near neighbours of the test images lowers the accuracy markedly. The result is an in-dataset measurement and not an estimate for patients in general.",
+   "noindent": false
+  },
+  {
+   "t": "chapter",
+   "n": 8,
+   "title": "Conclusion and Future Scope",
+   "label": "Chapter 8"
+  },
+  {
+   "t": "sec",
+   "title": "Conclusion",
+   "num": "8.1"
+  },
+  {
+   "t": "p",
+   "text": "A complete processing chain for the detection of acute lymphoblastic leukemia cells in peripheral blood smear images was designed, implemented and evaluated, from the colour normalisation of the database images to the four-class decision. The stages were built so that each can be verified separately, and the chain was evaluated with a protocol that prevents images of the same session from lying on both sides of the split.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The stabilised HDS edge detection normalises the conduction coefficient to at most 1 and keeps the time step below 1/(4 + λ), so that every update is a convex combination of values in the range of the input image. This is why the output is bounded, and the property was confirmed by a test with 3000 iterations. On additive noise, it raised the peak signal-to-noise ratio by +12.3 dB on average, whereas the prototype form lowered it by 17.2 dB (objective 1).",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The colour-based segmentation separates the white cells from the red cells and the background because the white cells are strongly magenta, and the watershed step separates touching cells. The neutralisation replaced everything outside the cells by a constant colour, which reduced the background cue to the chance level in the audit, while the cell colour still carried class information. The accuracy of the segmentation itself could not be scored, because the dataset has no ground-truth masks (objective 2).",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The BEEMD with order-statistic envelopes reconstructs the image exactly, and its features raised the balanced accuracy of the hand-made classifier from 0.850 to 0.875. The selection rule for pure modes kept almost every mode on this dataset and therefore had little effect (objective 3).",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The attention-based classifier on frozen DinoBloom-S features reached a balanced accuracy of 0.968 (95% confidence interval 0.955 to 0.978) with a sensitivity of 0.990 and a specificity of 0.960 for the malignant classes (objective 4). The result is high because the encoder was pretrained on hematology images and the head only has to weight and combine the cell embeddings. Adapting the encoder did not help (0.917), the background alone gave higher accuracy than the isolated cells, and removing the near neighbours of the test images lowered the accuracy markedly. These findings were obtained by session-aware cross-validation, a shortcut audit, calibration and ablations (objective 5).",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The results are an in-dataset measurement on one public dataset in which patient identifiers are absent and the classes appear to come from different sessions, and no external data were tested. The system is a research prototype that can support the screening of smears, and it is not a diagnostic device. The recurrent network trained with fractional-order back-propagation that was named in the project proposal was not implemented, and no result is claimed for it.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Future scope",
+   "num": "8.2"
+  },
+  {
+   "t": "p",
+   "text": "The validation of the processing chain on external data holds the greatest value for the work. The images of the C-NMC 2019 challenge [16], images from other laboratories, and finally samples of real patients would show how much of the accuracy remains when the staining and the equipment change, and whether the neutralisation and the calibration transfer.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The per-cell features of the edge detection, the structure detection and the mode decomposition are a natural input for sequence and recurrent classifiers. A recurrent network trained with fractional-order gradient descent, as named in the project proposal [CITATION NEEDED], could be trained on these features and compared with the attention-based classifier under the same session-aware protocol.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The processing chain provides the quantities that a graphical user interface needs to show a screening result with the outlined cells, the class probabilities and the cells that influenced the decision. Embedded in the workflow of a laboratory, or run on images from low-cost digital microscopes, such a tool could support screening where trained hematologists are scarce.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The same chain, with the isolation of cells and the audit of shortcuts, could be applied to other leukemias and to other cell types in which the classes are separated by cell morphology, for example chronic and myeloid leukemias, and the audit could be used by dataset authors as a standard check before a dataset is released.",
+   "noindent": false
+  },
+  {
+   "t": "h0",
+   "title": "References"
+  },
+  {
+   "t": "refs"
+  },
+  {
+   "t": "chapter",
+   "n": "A",
+   "title": "Configuration of the Preprocessing Pipeline",
+   "appendix": true,
+   "label": "Appendix A"
+  },
+  {
+   "t": "sec",
+   "title": "Parameters of the standard run",
+   "num": "A.1"
+  },
+  {
+   "t": "p",
+   "text": "Table A.1 lists every parameter of the configuration object of the preprocessing run that produced the cell crops of the headline model. The hash of the configuration is 9136b9beac982264, and it is stored with the outputs of the run. The HDS and BEEMD stages are disabled in this run, as stated in Chapters 4 and 6.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "cfg",
+   "caption": "Parameters of the preprocessing configuration (section, name and value).",
+   "header": [
+    "Section",
+    "Parameter",
+    "Value"
+   ],
+   "rows": [
+    [
+     "data",
+     "max_side",
+     "None"
+    ],
+    [
+     "split",
+     "train",
+     "0.7"
+    ],
+    [
+     "split",
+     "val",
+     "0.15"
+    ],
+    [
+     "split",
+     "test",
+     "0.15"
+    ],
+    [
+     "split",
+     "seed",
+     "42"
+    ],
+    [
+     "split",
+     "group_regex",
+     "None"
+    ],
+    [
+     "split",
+     "sequence_block",
+     "37"
+    ],
+    [
+     "stain",
+     "enabled",
+     "True"
+    ],
+    [
+     "stain",
+     "ref_sample_size",
+     "20"
+    ],
+    [
+     "stain",
+     "min_foreground_frac",
+     "0.02"
+    ],
+    [
+     "stain",
+     "scale_clip",
+     "[0.25, 4.0]"
+    ],
+    [
+     "denoise",
+     "method",
+     "bilateral"
+    ],
+    [
+     "denoise",
+     "bilateral_d",
+     "9"
+    ],
+    [
+     "denoise",
+     "bilateral_sigma_color",
+     "75.0"
+    ],
+    [
+     "denoise",
+     "bilateral_sigma_space",
+     "75.0"
+    ],
+    [
+     "denoise",
+     "nlm_h",
+     "5.0"
+    ],
+    [
+     "denoise",
+     "nlm_h_color",
+     "5.0"
+    ],
+    [
+     "response",
+     "apc_sigma",
+     "2.5"
+    ],
+    [
+     "response",
+     "apc_alpha",
+     "0.6"
+    ],
+    [
+     "response",
+     "log_sigma",
+     "4.0"
+    ],
+    [
+     "response",
+     "apc_gain",
+     "12.0"
+    ],
+    [
+     "response",
+     "log_gain",
+     "5.0"
+    ],
+    [
+     "response",
+     "canny_low_ratio",
+     "0.5"
+    ],
+    [
+     "hds",
+     "enabled",
+     "False"
+    ],
+    [
+     "hds",
+     "iterations",
+     "30"
+    ],
+    [
+     "hds",
+     "dt",
+     "0.2"
+    ],
+    [
+     "hds",
+     "lam",
+     "0.3"
+    ],
+    [
+     "hds",
+     "h",
+     "0.05"
+    ],
+    [
+     "hds",
+     "beta",
+     "0.05"
+    ],
+    [
+     "hds",
+     "hybrid_weight",
+     "0.5"
+    ],
+    [
+     "hds",
+     "tol",
+     "0.0001"
+    ],
+    [
+     "beemd",
+     "enabled",
+     "False"
+    ],
+    [
+     "beemd",
+     "n_imfs",
+     "4"
+    ],
+    [
+     "beemd",
+     "ensemble",
+     "8"
+    ],
+    [
+     "beemd",
+     "noise_std",
+     "0.2"
+    ],
+    [
+     "beemd",
+     "max_sifts",
+     "8"
+    ],
+    [
+     "beemd",
+     "sd_tol",
+     "0.2"
+    ],
+    [
+     "beemd",
+     "seed",
+     "0"
+    ],
+    [
+     "beemd",
+     "min_scale_px",
+     "3.0"
+    ],
+    [
+     "beemd",
+     "max_scale_px",
+     "48.0"
+    ],
+    [
+     "beemd",
+     "min_energy_frac",
+     "0.01"
+    ],
+    [
+     "neutralise",
+     "enabled",
+     "True"
+    ],
+    [
+     "neutralise",
+     "dilate_px",
+     "2"
+    ],
+    [
+     "neutralise",
+     "fill_L",
+     "92.0"
+    ],
+    [
+     "neutralise",
+     "white_balance",
+     "True"
+    ],
+    [
+     "neutralise",
+     "gain_clip",
+     "[0.7, 1.3]"
+    ],
+    [
+     "neutralise",
+     "min_background_px",
+     "200"
+    ],
+    [
+     "segmentation",
+     "smooth_sigma",
+     "1.0"
+    ],
+    [
+     "segmentation",
+     "a_floor",
+     "8.0"
+    ],
+    [
+     "segmentation",
+     "min_cell_area",
+     "120"
+    ],
+    [
+     "segmentation",
+     "open_radius",
+     "1"
+    ],
+    [
+     "segmentation",
+     "split_h",
+     "1.5"
+    ],
+    [
+     "segmentation",
+     "split_smooth",
+     "1.0"
+    ],
+    [
+     "segmentation",
+     "nucleus_smooth_sigma",
+     "1.0"
+    ],
+    [
+     "segmentation",
+     "nucleus_rim_erode",
+     "2"
+    ],
+    [
+     "segmentation",
+     "nucleus_min_contrast",
+     "8.0"
+    ],
+    [
+     "segmentation",
+     "nucleus_min_area",
+     "30"
+    ],
+    [
+     "segmentation",
+     "nucleus_min_cell_frac",
+     "0.05"
+    ],
+    [
+     "segmentation",
+     "nucleus_keep_frac",
+     "0.2"
+    ],
+    [
+     "features",
+     "glcm_levels",
+     "32"
+    ],
+    [
+     "features",
+     "glcm_distances",
+     "[1, 2, 3]"
+    ],
+    [
+     "features",
+     "glcm_angles_deg",
+     "[0, 45, 90, 135]"
+    ],
+    [
+     "features",
+     "min_texture_pixels",
+     "30"
+    ],
+    [
+     "qc",
+     "min_sharpness",
+     "20.0"
+    ],
+    [
+     "qc",
+     "min_brightness",
+     "40.0"
+    ],
+    [
+     "qc",
+     "max_wbc_fraction",
+     "0.5"
+    ],
+    [
+     "qc",
+     "max_border_cell_frac",
+     "0.5"
+    ]
+   ],
+   "widths": [
+    1.6,
+    3.4,
+    2.2
+   ],
+   "align": [
+    "left",
+    "left",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/dataset_stats.json (pipeline_config)",
+    "src/leukemia_pp/config.py"
+   ],
+   "num": "A.1"
+  },
+  {
+   "t": "chapter",
+   "n": "B",
+   "title": "Results of the Shortcut Audit",
+   "appendix": true,
+   "label": "Appendix B"
+  },
+  {
+   "t": "sec",
+   "title": "Audit results",
+   "num": "B.1"
+  },
+  {
+   "t": "p",
+   "text": "Table B.1 lists the balanced accuracy of a random-forest classifier that sees only the named quantity, under five-fold grouped cross-validation over blocks of 37 consecutive capture numbers without embargo (three random-forest seeds; the standard deviation reflects only the seeds; the chance level is 0.250). The verdicts are the thresholds of the audit tool.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "audit_full",
+   "caption": "Shortcut audit: balanced accuracy of a random-forest classifier that sees only the named quantity.",
+   "header": [
+    "Group",
+    "Information given to the classifier",
+    "Balanced accuracy",
+    "Standard deviation over seeds",
+    "Verdict"
+   ],
+   "rows": [
+    [
+     "acquisition",
+     "background colour, raw image (3 numbers)",
+     "0.823",
+     "0.000",
+     "VERY STRONG"
+    ],
+    [
+     "acquisition",
+     "background colour, after stain normalisation (3 numbers)",
+     "0.784",
+     "0.001",
+     "VERY STRONG"
+    ],
+    [
+     "acquisition",
+     "scale-bar corner patch, raw image",
+     "0.716",
+     "0.002",
+     "VERY STRONG"
+    ],
+    [
+     "after shortcut removal",
+     "background colour of rgb_clean (sanity: constant)",
+     "0.250",
+     "0.000",
+     "none (near chance)"
+    ],
+    [
+     "after shortcut removal",
+     "corner patch of rgb_clean (sanity: constant)",
+     "0.435",
+     "0.002",
+     "weak"
+    ],
+    [
+     "residual",
+     "mean cell colour, stain-normalised (3 numbers)",
+     "0.766",
+     "0.002",
+     "VERY STRONG"
+    ],
+    [
+     "residual",
+     "mean cell colour, white-balanced rgb_clean (3 numbers)",
+     "0.798",
+     "0.002",
+     "VERY STRONG"
+    ],
+    [
+     "tabular baseline",
+     "density (n_cells, wbc_area_frac)",
+     "0.588",
+     "0.001",
+     "-"
+    ],
+    [
+     "tabular baseline",
+     "cell shape",
+     "0.685",
+     "0.001",
+     "-"
+    ],
+    [
+     "tabular baseline",
+     "cell texture (GLCM, entropy)",
+     "0.647",
+     "0.003",
+     "-"
+    ],
+    [
+     "tabular baseline",
+     "cell colour",
+     "0.835",
+     "0.002",
+     "-"
+    ],
+    [
+     "tabular baseline",
+     "shape + texture (no colour, no density)",
+     "0.776",
+     "0.001",
+     "-"
+    ],
+    [
+     "tabular baseline",
+     "ALL aggregated features",
+     "0.909",
+     "0.001",
+     "-"
+    ]
+   ],
+   "widths": [
+    1.7,
+    4,
+    1.3,
+    1.5,
+    1.7
+   ],
+   "align": [
+    "left",
+    "left",
+    "center",
+    "center",
+    "left"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/audit_full_dataset.json"
+   ],
+   "num": "B.1"
+  },
+  {
+   "t": "p",
+   "text": "The caveats of the audit tool are the following. The groups are a proxy for patients, so residual leakage is possible. Near-chance probes after the neutralisation only show that the cleaned image no longer carries the quantity; the colour of the cells can still encode the stain and the session.",
+   "noindent": false
+  },
+  {
+   "t": "chapter",
+   "n": "C",
+   "title": "Images Misclassified by the Headline Model",
+   "appendix": true,
+   "label": "Appendix C"
+  },
+  {
+   "t": "sec",
+   "title": "List of misclassified images",
+   "num": "C.1"
+  },
+  {
+   "t": "p",
+   "text": "Table C.1 lists the 104 images of the 3256 images that the headline model classified incorrectly in the out-of-fold evaluation, with the fold in which each image was tested, the true and the predicted class, the calibrated confidence of the prediction and the number of cells that were found in the image. The list is sorted by file name.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "wrong",
+   "caption": "Images misclassified by the headline model.",
+   "header": [
+    "Image",
+    "Fold",
+    "True class",
+    "Predicted class",
+    "Confidence",
+    "Cells"
+   ],
+   "rows": [
+    [
+     "WBC-Benign-047",
+     "1",
+     "Benign",
+     "Pre",
+     "0.741",
+     "7"
+    ],
+    [
+     "WBC-Benign-075",
+     "1",
+     "Benign",
+     "Pre",
+     "0.526",
+     "8"
+    ],
+    [
+     "WBC-Benign-116",
+     "2",
+     "Benign",
+     "Early",
+     "0.646",
+     "4"
+    ],
+    [
+     "WBC-Benign-211",
+     "3",
+     "Benign",
+     "Pre",
+     "0.995",
+     "22"
+    ],
+    [
+     "WBC-Benign-242",
+     "3",
+     "Benign",
+     "Pre",
+     "0.997",
+     "8"
+    ],
+    [
+     "WBC-Benign-280",
+     "3",
+     "Benign",
+     "Pre",
+     "0.685",
+     "2"
+    ],
+    [
+     "WBC-Benign-292",
+     "3",
+     "Benign",
+     "Early",
+     "0.984",
+     "5"
+    ],
+    [
+     "WBC-Benign-298",
+     "3",
+     "Benign",
+     "Pre",
+     "0.824",
+     "2"
+    ],
+    [
+     "WBC-Benign-315",
+     "4",
+     "Benign",
+     "Pre",
+     "0.641",
+     "8"
+    ],
+    [
+     "WBC-Benign-339",
+     "4",
+     "Benign",
+     "Early",
+     "0.928",
+     "3"
+    ],
+    [
+     "WBC-Benign-342",
+     "4",
+     "Benign",
+     "Early",
+     "0.530",
+     "4"
+    ],
+    [
+     "WBC-Benign-390",
+     "4",
+     "Benign",
+     "Pre",
+     "0.694",
+     "3"
+    ],
+    [
+     "WBC-Benign-413",
+     "5",
+     "Benign",
+     "Early",
+     "0.609",
+     "14"
+    ],
+    [
+     "WBC-Benign-416",
+     "5",
+     "Benign",
+     "Early",
+     "0.991",
+     "9"
+    ],
+    [
+     "WBC-Benign-421",
+     "5",
+     "Benign",
+     "Pro",
+     "0.836",
+     "11"
+    ],
+    [
+     "WBC-Benign-428",
+     "5",
+     "Benign",
+     "Pre",
+     "0.729",
+     "13"
+    ],
+    [
+     "WBC-Benign-439",
+     "5",
+     "Benign",
+     "Early",
+     "0.898",
+     "7"
+    ],
+    [
+     "WBC-Benign-458",
+     "5",
+     "Benign",
+     "Early",
+     "0.835",
+     "4"
+    ],
+    [
+     "WBC-Benign-472",
+     "5",
+     "Benign",
+     "Early",
+     "0.733",
+     "10"
+    ],
+    [
+     "WBC-Benign-484",
+     "5",
+     "Benign",
+     "Pre",
+     "0.646",
+     "17"
+    ],
+    [
+     "WBC-Malignant-Early-142",
+     "1",
+     "Early",
+     "Pro",
+     "0.529",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Early-168",
+     "1",
+     "Early",
+     "Benign",
+     "0.707",
+     "7"
+    ],
+    [
+     "WBC-Malignant-Early-210",
+     "2",
+     "Early",
+     "Benign",
+     "0.420",
+     "8"
+    ],
+    [
+     "WBC-Malignant-Early-211",
+     "2",
+     "Early",
+     "Benign",
+     "0.418",
+     "7"
+    ],
+    [
+     "WBC-Malignant-Early-228",
+     "2",
+     "Early",
+     "Benign",
+     "0.421",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Early-229",
+     "2",
+     "Early",
+     "Pre",
+     "0.399",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Early-235",
+     "2",
+     "Early",
+     "Benign",
+     "0.999",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Early-236",
+     "2",
+     "Early",
+     "Benign",
+     "0.572",
+     "7"
+    ],
+    [
+     "WBC-Malignant-Early-246",
+     "2",
+     "Early",
+     "Benign",
+     "0.835",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Early-248",
+     "2",
+     "Early",
+     "Benign",
+     "0.938",
+     "6"
+    ],
+    [
+     "WBC-Malignant-Early-267",
+     "2",
+     "Early",
+     "Benign",
+     "0.994",
+     "11"
+    ],
+    [
+     "WBC-Malignant-Early-276",
+     "2",
+     "Early",
+     "Benign",
+     "0.771",
+     "6"
+    ],
+    [
+     "WBC-Malignant-Early-277",
+     "2",
+     "Early",
+     "Pre",
+     "0.681",
+     "8"
+    ],
+    [
+     "WBC-Malignant-Early-282",
+     "2",
+     "Early",
+     "Benign",
+     "0.621",
+     "6"
+    ],
+    [
+     "WBC-Malignant-Early-290",
+     "2",
+     "Early",
+     "Benign",
+     "0.920",
+     "30"
+    ],
+    [
+     "WBC-Malignant-Early-311",
+     "2",
+     "Early",
+     "Pre",
+     "0.866",
+     "5"
+    ],
+    [
+     "WBC-Malignant-Early-312",
+     "2",
+     "Early",
+     "Pre",
+     "0.901",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Early-347",
+     "2",
+     "Early",
+     "Pre",
+     "1.000",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Early-369",
+     "2",
+     "Early",
+     "Pre",
+     "0.990",
+     "5"
+    ],
+    [
+     "WBC-Malignant-Early-385",
+     "2",
+     "Early",
+     "Benign",
+     "0.990",
+     "5"
+    ],
+    [
+     "WBC-Malignant-Early-402",
+     "3",
+     "Early",
+     "Pro",
+     "0.645",
+     "29"
+    ],
+    [
+     "WBC-Malignant-Early-504",
+     "3",
+     "Early",
+     "Pro",
+     "0.979",
+     "17"
+    ],
+    [
+     "WBC-Malignant-Early-540",
+     "3",
+     "Early",
+     "Benign",
+     "0.995",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Early-571",
+     "3",
+     "Early",
+     "Pro",
+     "0.657",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Early-583",
+     "3",
+     "Early",
+     "Pre",
+     "0.576",
+     "8"
+    ],
+    [
+     "WBC-Malignant-Early-703",
+     "4",
+     "Early",
+     "Pro",
+     "0.630",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Early-982",
+     "5",
+     "Early",
+     "Pro",
+     "0.727",
+     "7"
+    ],
+    [
+     "WBC-Malignant-Pre-001",
+     "1",
+     "Pre",
+     "Benign",
+     "0.863",
+     "27"
+    ],
+    [
+     "WBC-Malignant-Pre-002",
+     "1",
+     "Pre",
+     "Early",
+     "0.755",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-004",
+     "1",
+     "Pre",
+     "Benign",
+     "0.656",
+     "23"
+    ],
+    [
+     "WBC-Malignant-Pre-007",
+     "1",
+     "Pre",
+     "Pro",
+     "0.875",
+     "22"
+    ],
+    [
+     "WBC-Malignant-Pre-010",
+     "1",
+     "Pre",
+     "Benign",
+     "0.688",
+     "27"
+    ],
+    [
+     "WBC-Malignant-Pre-013",
+     "1",
+     "Pre",
+     "Benign",
+     "0.994",
+     "31"
+    ],
+    [
+     "WBC-Malignant-Pre-015",
+     "1",
+     "Pre",
+     "Pro",
+     "0.987",
+     "1"
+    ],
+    [
+     "WBC-Malignant-Pre-016",
+     "1",
+     "Pre",
+     "Pro",
+     "0.411",
+     "17"
+    ],
+    [
+     "WBC-Malignant-Pre-019",
+     "1",
+     "Pre",
+     "Early",
+     "0.383",
+     "21"
+    ],
+    [
+     "WBC-Malignant-Pre-022",
+     "1",
+     "Pre",
+     "Benign",
+     "0.963",
+     "32"
+    ],
+    [
+     "WBC-Malignant-Pre-025",
+     "1",
+     "Pre",
+     "Pro",
+     "0.353",
+     "27"
+    ],
+    [
+     "WBC-Malignant-Pre-028",
+     "1",
+     "Pre",
+     "Benign",
+     "0.783",
+     "21"
+    ],
+    [
+     "WBC-Malignant-Pre-032",
+     "1",
+     "Pre",
+     "Benign",
+     "0.682",
+     "5"
+    ],
+    [
+     "WBC-Malignant-Pre-084",
+     "1",
+     "Pre",
+     "Early",
+     "0.533",
+     "11"
+    ],
+    [
+     "WBC-Malignant-Pre-098",
+     "1",
+     "Pre",
+     "Benign",
+     "0.404",
+     "11"
+    ],
+    [
+     "WBC-Malignant-Pre-118",
+     "1",
+     "Pre",
+     "Pro",
+     "0.893",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-123",
+     "1",
+     "Pre",
+     "Benign",
+     "0.845",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-139",
+     "1",
+     "Pre",
+     "Pro",
+     "0.511",
+     "11"
+    ],
+    [
+     "WBC-Malignant-Pre-169",
+     "1",
+     "Pre",
+     "Benign",
+     "0.999",
+     "14"
+    ],
+    [
+     "WBC-Malignant-Pre-197",
+     "2",
+     "Pre",
+     "Early",
+     "0.943",
+     "1"
+    ],
+    [
+     "WBC-Malignant-Pre-199",
+     "2",
+     "Pre",
+     "Early",
+     "0.598",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-201",
+     "2",
+     "Pre",
+     "Pro",
+     "0.968",
+     "1"
+    ],
+    [
+     "WBC-Malignant-Pre-203",
+     "2",
+     "Pre",
+     "Pro",
+     "0.468",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-209",
+     "2",
+     "Pre",
+     "Early",
+     "0.987",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-213",
+     "2",
+     "Pre",
+     "Early",
+     "1.000",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-215",
+     "2",
+     "Pre",
+     "Early",
+     "1.000",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-217",
+     "2",
+     "Pre",
+     "Early",
+     "0.633",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-219",
+     "2",
+     "Pre",
+     "Early",
+     "0.982",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-221",
+     "2",
+     "Pre",
+     "Early",
+     "0.745",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-223",
+     "2",
+     "Pre",
+     "Pro",
+     "0.906",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Pre-225",
+     "2",
+     "Pre",
+     "Pro",
+     "1.000",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-227",
+     "2",
+     "Pre",
+     "Pro",
+     "1.000",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-229",
+     "2",
+     "Pre",
+     "Pro",
+     "0.804",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-233",
+     "2",
+     "Pre",
+     "Pro",
+     "1.000",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-235",
+     "2",
+     "Pre",
+     "Early",
+     "1.000",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-237",
+     "2",
+     "Pre",
+     "Pro",
+     "0.935",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-243",
+     "2",
+     "Pre",
+     "Early",
+     "0.964",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-245",
+     "2",
+     "Pre",
+     "Early",
+     "1.000",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-255",
+     "2",
+     "Pre",
+     "Early",
+     "0.845",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pre-273",
+     "2",
+     "Pre",
+     "Early",
+     "0.943",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pre-412",
+     "3",
+     "Pre",
+     "Pro",
+     "0.780",
+     "23"
+    ],
+    [
+     "WBC-Malignant-Pro-011",
+     "1",
+     "Pro",
+     "Benign",
+     "0.733",
+     "5"
+    ],
+    [
+     "WBC-Malignant-Pro-012",
+     "1",
+     "Pro",
+     "Benign",
+     "0.733",
+     "5"
+    ],
+    [
+     "WBC-Malignant-Pro-013",
+     "1",
+     "Pro",
+     "Early",
+     "0.511",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Pro-024",
+     "1",
+     "Pro",
+     "Early",
+     "0.581",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pro-033",
+     "1",
+     "Pro",
+     "Pre",
+     "0.956",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pro-040",
+     "1",
+     "Pro",
+     "Pre",
+     "0.525",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Pro-041",
+     "1",
+     "Pro",
+     "Pre",
+     "0.738",
+     "2"
+    ],
+    [
+     "WBC-Malignant-Pro-045",
+     "1",
+     "Pro",
+     "Benign",
+     "0.902",
+     "16"
+    ],
+    [
+     "WBC-Malignant-Pro-156",
+     "1",
+     "Pro",
+     "Early",
+     "0.885",
+     "4"
+    ],
+    [
+     "WBC-Malignant-Pro-175",
+     "2",
+     "Pro",
+     "Pre",
+     "0.574",
+     "5"
+    ],
+    [
+     "WBC-Malignant-Pro-271",
+     "2",
+     "Pro",
+     "Pre",
+     "0.817",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pro-282",
+     "2",
+     "Pro",
+     "Pre",
+     "0.735",
+     "3"
+    ],
+    [
+     "WBC-Malignant-Pro-343",
+     "3",
+     "Pro",
+     "Pre",
+     "0.844",
+     "33"
+    ],
+    [
+     "WBC-Malignant-Pro-409",
+     "3",
+     "Pro",
+     "Early",
+     "0.833",
+     "1"
+    ],
+    [
+     "WBC-Malignant-Pro-800",
+     "5",
+     "Pro",
+     "Pre",
+     "0.867",
+     "12"
+    ],
+    [
+     "WBC-Malignant-Pro-801",
+     "5",
+     "Pro",
+     "Pre",
+     "0.533",
+     "15"
+    ]
+   ],
+   "widths": [
+    3.1,
+    0.8,
+    1.3,
+    1.5,
+    1.6,
+    0.9
+   ],
+   "align": [
+    "left",
+    "center",
+    "left",
+    "left",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "docs/results/cv_run/fold0/predictions.csv (folds 0 to 4)"
+   ],
+   "num": "C.1"
+  },
+  {
+   "t": "chapter",
+   "n": "D",
+   "title": "Software and Reproduction",
+   "appendix": true,
+   "label": "Appendix D"
+  },
+  {
+   "t": "sec",
+   "title": "Code and commands",
+   "num": "D.1"
+  },
+  {
+   "t": "p",
+   "text": "The code, the configurations and every result file that this document reads are in the project repository (https://github.com/shrirudragoud/leukemia-detection-and-Segmentation). The main steps are the following; the dataset and the weights of DinoBloom-S are third-party content and are not redistributed with the repository.",
+   "noindent": false
+  },
+  {
+   "t": "list",
+   "items": [
+    "Preprocessing of the images: leukemia-pp run with the configuration file configs/full_dataset.json, which writes the cached tensors, the cell table and the manifest.",
+    "Cross-validation of the headline model: leukemia-ml cv with the configuration file configs/ml/cv_dinobloom_s_frozen_mil.json, which trains one model per fold and writes the pooled summary.",
+    "Low-rank adaptation: leukemia-ml cv with the configuration file configs/ml/gpu/g01_lora_dinobloom_s.json on a GPU.",
+    "Analyses: the scripts in the folder scripts (analysis_leakage.py, analysis_session.py, analysis_stage_ablation.py, analysis_xai.py, benchmark_hds.py) write the result files in docs/results.",
+    "Figures: scripts/make_figures.py, scripts/make_stage_figures.py, scripts/make_embedding_fig.py and scripts/make_ft_figures.py, and thesis/scripts/make_charts.py and thesis/scripts/make_flowchart.py for the charts that were added for this document.",
+    "This document: python thesis/build_thesis.py reads the result files and writes the content, the equation images and the index files, and python thesis/paginate.py renders the Word file and sets the page numbers."
+   ],
+   "ordered": false
+  },
+  {
+   "t": "p",
+   "text": "The test suite is run with pytest. The trained weights of the five fold models and the cached outputs of the preprocessing are not part of the repository and must be regenerated with the steps above.",
+   "noindent": false
+  },
+  {
+   "t": "h0",
+   "title": "List of Publications"
+  },
+  {
+   "t": "p",
+   "text": "No publication that arises from this work is recorded in the project files. [TO BE COMPLETED BY THE AUTHOR]",
+   "noindent": true
+  }
+ ],
+ "abbreviations": [
+  [
+   "ALL",
+   "Acute lymphoblastic leukemia"
+  ],
+  [
+   "APC",
+   "Adaptive Principal Curvature"
+  ],
+  [
+   "AUROC",
+   "Area under the receiver operating characteristic curve"
+  ],
+  [
+   "BEEMD",
+   "Bidimensional Ensemble Empirical Mode Decomposition"
+  ],
+  [
+   "CI",
+   "Confidence interval"
+  ],
+  [
+   "CIE",
+   "Commission Internationale de l’Éclairage"
+  ],
+  [
+   "CPU",
+   "Central processing unit"
+  ],
+  [
+   "ECE",
+   "Expected calibration error"
+  ],
+  [
+   "EMD",
+   "Empirical Mode Decomposition"
+  ],
+  [
+   "FBEMD",
+   "Fast Bidimensional Empirical Mode Decomposition"
+  ],
+  [
+   "FBPTAT",
+   "Fractional Back-Propagation Through Adaptive Time"
+  ],
+  [
+   "GLCM",
+   "Grey-level co-occurrence matrix"
+  ],
+  [
+   "GPU",
+   "Graphics processing unit"
+  ],
+  [
+   "GUI",
+   "Graphical user interface"
+  ],
+  [
+   "HDS",
+   "Hybrid Diffusion-Steered"
+  ],
+  [
+   "IMF",
+   "Intrinsic Mode Function"
+  ],
+  [
+   "LoG",
+   "Laplacian-of-Gaussian"
+  ],
+  [
+   "LoRA",
+   "Low-rank adaptation"
+  ],
+  [
+   "PBS",
+   "Peripheral blood smear"
+  ],
+  [
+   "PSNR",
+   "Peak signal-to-noise ratio"
+  ],
+  [
+   "SD",
+   "Standard deviation"
+  ],
+  [
+   "t-SNE",
+   "t-distributed stochastic neighbour embedding"
+  ],
+  [
+   "TV",
+   "Total variation"
+  ],
+  [
+   "EEMD",
+   "Ensemble Empirical Mode Decomposition"
+  ]
+ ],
+ "references": [
+  {
+   "n": 1,
+   "key": "hunger2015",
+   "text": "S. P. Hunger, C. G. Mullighan, “Acute lymphoblastic leukemia in children,” N Engl J Med, vol. 373, no. 16, pp. 1541-1552, 2015."
+  },
+  {
+   "n": 2,
+   "key": "arber2016",
+   "text": "D. A. Arber, A. Orazi, R. Hasserjian, J. Thiele, M. J. Borowitz, M. M. Le Beau, C. D. Bloomfield, M. Cazzola, J. W. Vardiman, “The 2016 revision to the World Health Organization classification of myeloid neoplasms and acute leukemia,” Blood, vol. 127, no. 20, pp. 2391-2405, 2016."
+  },
+  {
+   "n": 3,
+   "key": "otsu1979",
+   "text": "N. Otsu, “A threshold selection method from gray-level histograms,” IEEE Trans Syst Man Cybern, vol. 9, no. 1, pp. 62-66, 1979."
+  },
+  {
+   "n": 4,
+   "key": "meyer1990",
+   "text": "F. Meyer, S. Beucher, “Morphological segmentation,” J Vis Commun Image Represent, vol. 1, no. 1, pp. 21-46, 1990."
+  },
+  {
+   "n": 5,
+   "key": "haralick1973",
+   "text": "R. M. Haralick, K. Shanmugam, I. Dinstein, “Textural features for image classification,” IEEE Trans Syst Man Cybern, vol. SMC-3, no. 6, pp. 610-621, 1973."
+  },
+  {
+   "n": 6,
+   "key": "labati2011",
+   "text": "R. D. Labati, V. Piuri, F. Scotti, “ALL-IDB: the acute lymphoblastic leukemia image database for image processing,” in Proc 18th IEEE Int Conf Image Process, pp. 2045-2048, 2011."
+  },
+  {
+   "n": 7,
+   "key": "krizhevsky2012",
+   "text": "A. Krizhevsky, I. Sutskever, G. E. Hinton, “ImageNet classification with deep convolutional neural networks,” Adv Neural Inf Process Syst, vol. 25, pp. 1097-1105, 2012."
+  },
+  {
+   "n": 8,
+   "key": "he2016",
+   "text": "K. He, X. Zhang, S. Ren, J. Sun, “Deep residual learning for image recognition,” in Proc IEEE Conf Comput Vis Pattern Recognit, pp. 770-778, 2016."
+  },
+  {
+   "n": 9,
+   "key": "dosovitskiy2021",
+   "text": "A. Dosovitskiy, L. Beyer, A. Kolesnikov, D. Weissenborn, X. Zhai, T. Unterthiner, M. Dehghani, M. Minderer, G. Heigold, S. Gelly, J. Uszkoreit, N. Houlsby, “An image is worth 16x16 words: transformers for image recognition at scale,” in Int Conf Learn Represent, 2021."
+  },
+  {
+   "n": 10,
+   "key": "oquab2024",
+   "text": "M. Oquab, T. Darcet, T. Moutakanni, H. Vo, M. Szafraniec, V. Khalidov, P. Fernandez, D. Haziza, F. Massa, A. El-Nouby, M. Assran, N. Ballas, W. Galuba, R. Howes, P. Y. Huang, S. W. Li, I. Misra, M. Rabbat, V. Sharma, G. Synnaeve, H. Xu, H. Jegou, J. Mairal, P. Labatut, A. Joulin, P. Bojanowski, “DINOv2: learning robust visual features without supervision,” Trans Mach Learn Res, 2024."
+  },
+  {
+   "n": 11,
+   "key": "koch2024",
+   "text": "V. Koch, S. J. Wagner, S. Kazeminia, E. Sancar, M. Hehr, J. A. Schnabel, T. Peng, C. Marr, “DinoBloom: a foundation model for generalizable cell embeddings in hematology,” in Medical Image Computing and Computer-Assisted Intervention - MICCAI 2024. Cham: Springer. pp. 520-530. arXiv:2404.05022, 2024."
+  },
+  {
+   "n": 12,
+   "key": "varoquaux2022",
+   "text": "G. Varoquaux, V. Cheplygina, “Machine learning for medical imaging: methodological failures and recommendations for the future,” NPJ Digit Med, vol. 5, pp. 48, 2022."
+  },
+  {
+   "n": 13,
+   "key": "kapoor2023",
+   "text": "S. Kapoor, A. Narayanan, “Leakage and the reproducibility crisis in machine-learning-based science,” Patterns, vol. 4, no. 9, pp. 100804, 2023."
+  },
+  {
+   "n": 14,
+   "key": "aria2021",
+   "text": "M. Aria, M. Ghaderzadeh, D. Bashash, H. Abolghasemi, F. Asadi, A. Hosseini, “Acute lymphoblastic leukemia (ALL) image dataset,” Kaggle. doi:10.34740/KAGGLE/DSV/2175623, 2021."
+  },
+  {
+   "n": 15,
+   "key": "ghaderzadeh2022",
+   "text": "M. Ghaderzadeh, M. Aria, A. Hosseini, F. Asadi, D. Bashash, H. Abolghasemi, “A fast and efficient CNN model for B-ALL diagnosis and its subtypes classification using peripheral blood smear images,” Int J Intell Syst, vol. 37, no. 8, pp. 5113-5133, 2022."
+  },
+  {
+   "n": 16,
+   "key": "mourya2019",
+   "text": "S. Mourya, S. Kant, P. Kumar, A. Gupta, R. Gupta, “ALL challenge dataset of ISBI 2019 (C-NMC 2019),” The Cancer Imaging Archive. doi:10.7937/tcia.2019.dc64i46r, 2019."
+  },
+  {
+   "n": 17,
+   "key": "kouzehkanan2022",
+   "text": "Z. M. Kouzehkanan, S. Saghari, E. Tavakoli, P. Rostami, M. Abaszadeh, F. Mirzadeh, E. S. Satlsar, M. Gheidishahran, F. Gorgi, S. Mohammadi, R. Hosseini, “A large dataset of white blood cells containing cell locations and types, along with segmented nuclei and cytoplasm,” Sci Rep, vol. 12, pp. 1123, 2022."
+  },
+  {
+   "n": 18,
+   "key": "reinhard2001",
+   "text": "E. Reinhard, M. Adhikhmin, B. Gooch, P. Shirley, “Color transfer between images,” IEEE Comput Graph Appl, vol. 21, no. 5, pp. 34-41, 2001."
+  },
+  {
+   "n": 19,
+   "key": "macenko2009",
+   "text": "M. Macenko, M. Niethammer, J. S. Marron, D. Borland, J. T. Woosley, X. Guan, C. Schmitt, N. E. Thomas, “A method for normalizing histology slides for quantitative analysis,” in Proc IEEE Int Symp Biomed Imaging, pp. 1107-1110, 2009."
+  },
+  {
+   "n": 20,
+   "key": "vahadane2016",
+   "text": "A. Vahadane, T. Peng, A. Sethi, S. Albarqouni, L. Wang, M. Baust, K. Steiger, A. M. Schlitter, I. Esposito, N. Navab, “Structure-preserving color normalization and sparse stain separation for histological images,” IEEE Trans Med Imaging, vol. 35, no. 8, pp. 1962-1971, 2016."
+  },
+  {
+   "n": 21,
+   "key": "tellez2019",
+   "text": "D. Tellez, G. Litjens, P. Bandi, W. Bulten, J. M. Bokhorst, F. Ciompi, J. van der Laak, “Quantifying the effects of data augmentation and stain color normalization in convolutional neural networks for computational pathology,” Med Image Anal, vol. 58, pp. 101544, 2019."
+  },
+  {
+   "n": 22,
+   "key": "perona1990",
+   "text": "P. Perona, J. Malik, “Scale-space and edge detection using anisotropic diffusion,” IEEE Trans Pattern Anal Mach Intell, vol. 12, no. 7, pp. 629-639, 1990."
+  },
+  {
+   "n": 23,
+   "key": "tomasi1998",
+   "text": "C. Tomasi, R. Manduchi, “Bilateral filtering for gray and color images,” in Proc 6th Int Conf Comput Vis, pp. 839-846, 1998."
+  },
+  {
+   "n": 24,
+   "key": "frangi1998",
+   "text": "A. F. Frangi, W. J. Niessen, K. L. Vincken, M. A. Viergever, “Multiscale vessel enhancement filtering,” in Medical Image Computing and Computer-Assisted Intervention. Lecture Notes in Computer Science vol 1496. Berlin: Springer, pp. 130-137, 1998."
+  },
+  {
+   "n": 25,
+   "key": "huang1998",
+   "text": "N. E. Huang, Z. Shen, S. R. Long, M. C. Wu, H. H. Shih, Q. Zheng, N. C. Yen, C. C. Tung, H. H. Liu, “The empirical mode decomposition and the Hilbert spectrum for nonlinear and non-stationary time series analysis,” Proc R Soc Lond A, vol. 454, pp. 903-995, 1998."
+  },
+  {
+   "n": 26,
+   "key": "wu2009",
+   "text": "Z. Wu, N. E. Huang, “Ensemble empirical mode decomposition: a noise-assisted data analysis method,” Adv Adapt Data Anal, vol. 1, no. 1, pp. 1-41, 2009."
+  },
+  {
+   "n": 27,
+   "key": "bhuiyan2008",
+   "text": "S. M. A. Bhuiyan, R. R. Adhami, J. F. Khan, “Fast and adaptive bidimensional empirical mode decomposition using order-statistics filter based envelope estimation,” EURASIP J Adv Signal Process, vol. 2008, pp. 728356, 2008."
+  },
+  {
+   "n": 28,
+   "key": "tan2019",
+   "text": "M. Tan, Q. V. Le, “EfficientNet: rethinking model scaling for convolutional neural networks,” Proc Mach Learn Res, vol. 97, pp. 6105-6114, 2019."
+  },
+  {
+   "n": 29,
+   "key": "ronneberger2015",
+   "text": "O. Ronneberger, P. Fischer, T. Brox, “U-Net: convolutional networks for biomedical image segmentation,” in Medical Image Computing and Computer-Assisted Intervention. Cham: Springer, pp. 234-241, 2015."
+  },
+  {
+   "n": 30,
+   "key": "schmidt2018",
+   "text": "U. Schmidt, M. Weigert, C. Broaddus, G. Myers, “Cell detection with star-convex polygons,” in Medical Image Computing and Computer-Assisted Intervention. Cham: Springer, pp. 265-273, 2018."
+  },
+  {
+   "n": 31,
+   "key": "stringer2021",
+   "text": "C. Stringer, T. Wang, M. Michaelos, M. Pachitariu, “Cellpose: a generalist algorithm for cellular segmentation,” Nat Methods, vol. 18, pp. 100-106, 2021."
+  },
+  {
+   "n": 32,
+   "key": "matek2019",
+   "text": "C. Matek, S. Schwarz, K. Spiekermann, C. Marr, “Human-level recognition of blast cells in acute myeloid leukaemia with convolutional neural networks,” Nat Mach Intell, vol. 1, pp. 538-544, 2019."
+  },
+  {
+   "n": 33,
+   "key": "pan2010",
+   "text": "S. J. Pan, Q. Yang, “A survey on transfer learning,” IEEE Trans Knowl Data Eng, vol. 22, no. 10, pp. 1345-1359, 2010."
+  },
+  {
+   "n": 34,
+   "key": "kornblith2019",
+   "text": "S. Kornblith, J. Shlens, Q. V. Le, “Do better ImageNet models transfer better? In: Proc IEEE Conf Comput Vis Pattern Recognit,” pp. 2661-2671, 2019."
+  },
+  {
+   "n": 35,
+   "key": "vaswani2017",
+   "text": "A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin, “Attention is all you need,” Adv Neural Inf Process Syst, vol. 30, pp. 5998-6008, 2017."
+  },
+  {
+   "n": 36,
+   "key": "caron2021",
+   "text": "M. Caron, H. Touvron, I. Misra, H. Jegou, J. Mairal, P. Bojanowski, A. Joulin, “Emerging properties in self-supervised vision transformers,” in Proc IEEE/CVF Int Conf Comput Vis, pp. 9630-9640, 2021."
+  },
+  {
+   "n": 37,
+   "key": "ilse2018",
+   "text": "M. Ilse, J. M. Tomczak, M. Welling, “Attention-based deep multiple instance learning,” Proc Mach Learn Res, vol. 80, pp. 2127-2136, 2018."
+  },
+  {
+   "n": 38,
+   "key": "hu2022",
+   "text": "E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, W. Chen, “LoRA: low-rank adaptation of large language models,” in Int Conf Learn Represent, 2022."
+  },
+  {
+   "n": 39,
+   "key": "roberts2021",
+   "text": "M. Roberts, D. Driggs, M. Thorpe, J. Gilbey, M. Yeung, S. Ursprung, A. I. Aviles-Rivero, C. Etmann, C. McCague, L. Beer, others, “Common pitfalls and recommendations for using machine learning to detect and prognosticate for COVID-19 using chest radiographs and CT scans,” Nat Mach Intell, vol. 3, pp. 199-217, 2021."
+  },
+  {
+   "n": 40,
+   "key": "geirhos2020",
+   "text": "R. Geirhos, J. H. Jacobsen, C. Michaelis, R. Zemel, W. Brendel, M. Bethge, F. A. Wichmann, “Shortcut learning in deep neural networks,” Nat Mach Intell, vol. 2, pp. 665-673, 2020."
+  },
+  {
+   "n": 41,
+   "key": "degrave2021",
+   "text": "A. J. DeGrave, J. D. Janizek, S. I. Lee, “AI for radiographic COVID-19 detection selects shortcuts over signal,” Nat Mach Intell, vol. 3, pp. 610-619, 2021."
+  },
+  {
+   "n": 42,
+   "key": "adebayo2018",
+   "text": "J. Adebayo, J. Gilmer, M. Muelly, I. Goodfellow, M. Hardt, B. Kim, “Sanity checks for saliency maps,” Adv Neural Inf Process Syst, vol. 31, pp. 9505-9515, 2018."
+  },
+  {
+   "n": 43,
+   "key": "roberts2017",
+   "text": "D. R. Roberts, V. Bahn, S. Ciuti, M. S. Boyce, J. Elith, G. Guillera-Arroita, S. Hauenstein, J. J. Lahoz-Monfort, B. Schroder, W. Thuiller, D. I. Warton, B. A. Wintle, F. Hartig, C. F. Dormann, “Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,” Ecography, vol. 40, no. 8, pp. 913-929, 2017."
+  },
+  {
+   "n": 44,
+   "key": "kohavi1995",
+   "text": "R. Kohavi, “A study of cross-validation and bootstrap for accuracy estimation and model selection,” in Proc 14th Int Joint Conf Artif Intell, pp. 1137-1143, 1995."
+  },
+  {
+   "n": 45,
+   "key": "nadeau2003",
+   "text": "C. Nadeau, Y. Bengio, “Inference for the generalization error,” Mach Learn, vol. 52, no. 3, pp. 239-281, 2003."
+  },
+  {
+   "n": 46,
+   "key": "albzour2026",
+   "text": "N. Albzour, “A leakage-aware comparative benchmark of machine learning, deep learning, and transformer models for reliable leukemia detection,” arXiv:2606.24944 (preprint), 2026."
+  },
+  {
+   "n": 47,
+   "key": "sokolova2009",
+   "text": "M. Sokolova, G. Lapalme, “A systematic analysis of performance measures for classification tasks,” Inf Process Manag, vol. 45, no. 4, pp. 427-437, 2009."
+  },
+  {
+   "n": 48,
+   "key": "bradski2000",
+   "text": "G. Bradski, “The OpenCV library,” Dr Dobbs J Softw Tools, vol. 25, no. 11, pp. 120-125, 2000."
+  },
+  {
+   "n": 49,
+   "key": "vanderwalt2014",
+   "text": "S. van der Walt, J. L. Schonberger, J. Nunez-Iglesias, F. Boulogne, J. D. Warner, N. Yager, E. Gouillart, T. Yu, the scikit-image contributors, “scikit-image: image processing in Python,” PeerJ, vol. 2, pp. e453, 2014."
+  },
+  {
+   "n": 50,
+   "key": "guo2017",
+   "text": "C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger, “On calibration of modern neural networks,” Proc Mach Learn Res, vol. 70, pp. 1321-1330, 2017."
+  },
+  {
+   "n": 51,
+   "key": "efron1979",
+   "text": "B. Efron, “Bootstrap methods: another look at the jackknife,” Ann Stat, vol. 7, no. 1, pp. 1-26, 1979."
+  },
+  {
+   "n": 52,
+   "key": "field2007",
+   "text": "C. A. Field, A. H. Welsh, “Bootstrapping clustered data,” J R Stat Soc Ser B, vol. 69, no. 3, pp. 369-390, 2007."
+  },
+  {
+   "n": 53,
+   "key": "holm1979",
+   "text": "S. Holm, “A simple sequentially rejective multiple test procedure,” Scand J Stat, vol. 6, no. 2, pp. 65-70, 1979."
+  },
+  {
+   "n": 54,
+   "key": "selvaraju2017",
+   "text": "R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, D. Batra, “Grad-CAM: visual explanations from deep networks via gradient-based localization,” in Proc IEEE Int Conf Comput Vis, pp. 618-626, 2017."
+  },
+  {
+   "n": 55,
+   "key": "paszke2019",
+   "text": "A. Paszke, S. Gross, F. Massa, A. Lerer, J. Bradbury, G. Chanan, T. Killeen, Z. Lin, N. Gimelshein, L. Antiga, A. Desmaison, A. Kopf, E. Yang, Z. DeVito, M. Raison, A. Tejani, S. Chilamkurthy, B. Steiner, L. Fang, J. Bai, S. Chintala, “PyTorch: an imperative style, high-performance deep learning library,” Adv Neural Inf Process Syst, vol. 32, pp. 8024-8035, 2019."
+  },
+  {
+   "n": 56,
+   "key": "wightman2019",
+   "text": "R. Wightman, “PyTorch image models,” GitHub repository, https://github.com/huggingface/pytorch-image-models, 2019."
+  },
+  {
+   "n": 57,
+   "key": "loshchilov2019",
+   "text": "I. Loshchilov, F. Hutter, “Decoupled weight decay regularization,” in Int Conf Learn Represent, 2019."
+  },
+  {
+   "n": 58,
+   "key": "kingma2015",
+   "text": "D. P. Kingma, J. Ba, “Adam: a method for stochastic optimization,” in Int Conf Learn Represent, 2015."
+  },
+  {
+   "n": 59,
+   "key": "pedregosa2011",
+   "text": "F. Pedregosa, G. Varoquaux, A. Gramfort, V. Michel, B. Thirion, O. Grisel, M. Blondel, P. Prettenhofer, R. Weiss, V. Dubourg, J. Vanderplas, A. Passos, D. Cournapeau, M. Brucher, M. Perrot, E. Duchesnay, “Scikit-learn: machine learning in Python,” J Mach Learn Res, vol. 12, pp. 2825-2830, 2011."
+  }
+ ],
+ "registry": {
+  "F": {
+   "blocks": "1.1",
+   "classes": "3.1",
+   "pipeline": "3.2",
+   "stain": "3.3",
+   "session": "3.4",
+   "hds_psnr": "4.1",
+   "denoise": "4.2",
+   "hds_edge": "4.3",
+   "layers": "5.1",
+   "seg_ex": "5.2",
+   "seg_stage": "5.3",
+   "clean": "5.4",
+   "crops": "5.5",
+   "audit": "5.6",
+   "beemd": "6.1",
+   "stage_abl": "6.2",
+   "timing": "6.3",
+   "cm": "7.1",
+   "roc": "7.2",
+   "training": "7.3",
+   "rel": "7.4",
+   "cells": "7.5",
+   "attn": "7.6",
+   "embed": "7.7",
+   "ablation": "7.8",
+   "leak": "7.9",
+   "ft_models": "7.10",
+   "ft_curves": "7.11",
+   "ft_cm": "7.12"
+  },
+  "T": {
+   "datasets": "2.1",
+   "survey": "2.2",
+   "dataset": "3.1",
+   "session": "3.2",
+   "baseline": "3.3",
+   "hds_par": "4.1",
+   "hds_bench": "4.2",
+   "hds_cells": "4.3",
+   "hds_cmp": "4.4",
+   "apc_par": "5.1",
+   "seg_par": "5.2",
+   "cells": "5.3",
+   "feat": "5.4",
+   "seg_cmp": "5.5",
+   "layer_cmp": "5.6",
+   "beemd_par": "6.1",
+   "beemd_ex": "6.2",
+   "imf_cls": "6.3",
+   "stage_abl": "6.4",
+   "emd_cmp": "6.5",
+   "folds": "7.1",
+   "train_par": "7.2",
+   "headline": "7.3",
+   "perclass": "7.4",
+   "calib": "7.5",
+   "ablation": "7.6",
+   "purge": "7.7",
+   "gap": "7.8",
+   "ft": "7.9",
+   "cmp": "7.10",
+   "cfg": "A.1",
+   "audit_full": "B.1",
+   "wrong": "C.1"
+  },
+  "E": {
+   "reinhard": "3.1",
+   "diff": "3.2",
+   "pm": "3.3",
+   "bilat": "3.4",
+   "eig": "3.5",
+   "emd": "3.6",
+   "mil": "3.7",
+   "bacc": "3.8",
+   "f1": "3.9",
+   "sens": "3.10",
+   "hds_c": "4.1",
+   "hds_u": "4.2",
+   "hds_avg": "4.3",
+   "hds_dt": "4.4",
+   "hds_e": "4.5",
+   "hessian": "5.1",
+   "apc": "5.2",
+   "log": "5.3",
+   "thr": "5.4",
+   "wb": "5.5",
+   "crop": "5.6",
+   "emd_sum": "6.1",
+   "sift": "6.2",
+   "win": "6.3",
+   "sd": "6.4",
+   "ens": "6.5",
+   "period": "6.6",
+   "rule": "6.7",
+   "embargo": "7.1",
+   "attn": "7.2",
+   "bag": "7.3",
+   "loss": "7.4",
+   "lr": "7.5",
+   "temp": "7.6",
+   "ece": "7.7",
+   "lora": "7.8"
+  }
+ },
+ "unresolved": []
+}
