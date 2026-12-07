@@ -38,3 +38,7 @@ data/weights/
 # Training outputs (checkpoints, logs); summaries are copied to docs/results/
 runs/
 data/full_run_all/
+
+# Local downloads and intermediate run (large)
+data/dataset_dl/
+data/full_run_all/
