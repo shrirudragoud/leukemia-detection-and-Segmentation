@@ -7,6 +7,11 @@ The run compares FBPTT with ordinary BPTT (and BPTT with lr + frac_lr) and a log
 
 Code is tested (`tests/test_fbptat.py`, 9 tests): closed-form update, equivalence with plain gradient descent at the limits, finite-difference check of the BPTT gradient, padding invariance, learning, and an end-to-end run on synthetic data. **No result on the real dataset exists until the steps below are run on the real images.**
 
+## Option 0: this machine, one command (needs KAGGLE_USERNAME and KAGGLE_KEY as environment secrets)
+```bash
+bash scripts/run_fbptat_local.sh      # downloads the images, preprocesses, trains 10 epochs; about 25 min on 4 cores
+```
+
 ## Option A: anywhere the images are (about 30-40 min on 4 CPU cores)
 ```bash
 pip install -e ".[ml]"
