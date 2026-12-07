@@ -1,6 +1,6 @@
 """Front matter, abbreviations and back matter. Placeholders in [square brackets] are for facts that the project files do not contain."""
 import core
-from data import CV, DS, HDSB, LEAK, TITLE, AUD, f3
+from data import CV, DS, FB, HDSB, LEAK, TITLE, AUD, f3
 
 META = {"title": TITLE}
 pool, pci = CV["pooled"], CV["pooled_ci"]
@@ -20,7 +20,8 @@ ABSTRACT = (
     f"(95% confidence interval {f3(pci['balanced_accuracy']['lo'])} to {f3(pci['balanced_accuracy']['hi'])}), the background colour alone predicts the class with a balanced accuracy of {f3(bg)}, "
     f"and removing the training images near the test images lowers the accuracy to {f3(B[3]['purged'])}, against {f3(B[3]['random_same_size'])} for the random removal of the same number of images. "
     "The results give a verified, calibrated and reproducible basis for screening support on this dataset, and they show that session-aware evaluation and an audit of shortcuts are needed before accuracy "
-    "figures on such datasets can be interpreted."
+    "figures on such datasets can be interpreted. "
+    f"A first-iteration recurrent network trained with a reconstructed fractional back-propagation rule on hand-made cell features, trained on a central processing unit, reaches a balanced accuracy of {f3(FB['pooled']['balanced_accuracy'])} under the same folds and gives no gain over ordinary back-propagation through time."
 )
 
 FRONT = {
@@ -53,7 +54,9 @@ ABBR = [
     ("ECE", "Expected calibration error"),
     ("EMD", "Empirical Mode Decomposition"),
     ("FBEMD", "Fast Bidimensional Empirical Mode Decomposition"),
+    ("BPTT", "Back-Propagation Through Time"),
     ("FBPTAT", "Fractional Back-Propagation Through Adaptive Time"),
+    ("FBPTT", "Fractional Back-Propagation Through Time"),
     ("GLCM", "Grey-level co-occurrence matrix"),
     ("GPU", "Graphics processing unit"),
     ("GUI", "Graphical user interface"),

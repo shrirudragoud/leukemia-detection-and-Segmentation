@@ -1,6 +1,6 @@
 """Chapter 8: conclusion and future scope (no new results, no repeated background)."""
 from core import CITATION_NEEDED as CN, chapter
-from data import CV, G01, HDSB, SA, f3
+from data import CV, FB, G01, HDSB, SA, f3
 
 
 @chapter(8, "Conclusion and Future Scope")
@@ -25,13 +25,13 @@ def ch8(d):
         f"and combine the cell embeddings. Adapting the encoder did not help ({f3(g['balanced_accuracy'])}), the background alone gave higher accuracy than the isolated cells, and removing the near neighbours of the test images lowered the "
         "accuracy markedly. These findings were obtained by session-aware cross-validation, a shortcut audit, calibration and ablations (objective 5).")
     d.p("The results are an in-dataset measurement on one public dataset in which patient identifiers are absent and the classes appear to come from different sessions, and no external data were tested. The system is a research prototype "
-        "that can support the screening of smears, and it is not a diagnostic device. The recurrent network trained with fractional-order back-propagation that was named in the project proposal was not implemented, and no result is claimed for it.")
+        "that can support the screening of smears, and it is not a diagnostic device. The recurrent network trained with fractional-order back-propagation that was named in the project proposal was implemented as a first-iteration model on a CPU. It reached a balanced accuracy of " + f3(FB["pooled"]["balanced_accuracy"]) + " (95% confidence interval " + f3(FB["pooled_ci"]["balanced_accuracy"]["lo"]) + " to " + f3(FB["pooled_ci"]["balanced_accuracy"]["hi"]) + ") with a short training budget, it did not improve on ordinary back-propagation through time, and its update rule is a reconstruction that was not verified against the published algorithm. The attention-based classifier remains the main model.")
 
     d.sec("Future scope")
     d.p("The validation of the processing chain on external data holds the greatest value for the work. The images of the C-NMC 2019 challenge [@mourya2019], images from other laboratories, and finally samples of real patients "
         "would show how much of the accuracy remains when the staining and the equipment change, and whether the neutralisation and the calibration transfer.")
-    d.p(f"The per-cell features of the edge detection, the structure detection and the mode decomposition are a natural input for sequence and recurrent classifiers. A recurrent network trained with fractional-order gradient descent, as named in the project proposal {CN}, "
-        "could be trained on these features and compared with the attention-based classifier under the same session-aware protocol.")
+    d.p(f"The per-cell features of the edge detection, the structure detection and the mode decomposition are a natural input for sequence and recurrent classifiers. A first-iteration recurrent network trained with fractional-order gradient descent [@khan2018] was trained on these features in this work and reached a lower accuracy than the attention-based classifier. "
+        "A longer training with more seeds and a wider range of orders, and an implementation of the update rule that is verified against the published algorithm, would show whether this gap is a property of the method or of the short first iteration.")
     d.p("The processing chain provides the quantities that a graphical user interface needs to show a screening result with the outlined cells, the class probabilities and the cells that influenced the decision. Embedded in the workflow of a laboratory, "
         "or run on images from low-cost digital microscopes, such a tool could support screening where trained hematologists are scarce.")
     d.p("The same chain, with the isolation of cells and the audit of shortcuts, could be applied to other leukemias and to other cell types in which the classes are separated by cell morphology, for example chronic and myeloid leukemias, "

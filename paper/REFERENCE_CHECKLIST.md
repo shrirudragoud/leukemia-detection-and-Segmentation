@@ -71,6 +71,8 @@ Checked on 2026-10-04 against Crossref (DOI records), publisher/proceedings page
 - haralick1973: volume given as SMC-3 (Crossref).
 - labati2011 and bhuiyan2008 titles (earlier pass).
 
+- khan2018, peng2005, elman1990, werbos1990: title, authors, journal, volume, pages and year matched the Crossref record of the DOI (checked in the FBPTAT update). Khan et al. appeared online in 2017 and in issue 37(2) of 2018.
+
 ## Not verifiable online here (check by hand)
 - bradski2000
 - holm1979

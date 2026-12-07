@@ -96,7 +96,9 @@
 | Figure 7.10 | Frozen encoder (headline) against low-rank adaptation (g01). (a) Recall per class. (b) Balanced accuracy of each fold. | results_for_paper/g01_lora_dinobloom_s/cv_summary.json, docs/results/cv_dinobloom_s_frozen_mil.json, thesis/scripts/make_charts.py |
 | Figure 7.11 | Training curves of the low-rank adaptation in the five folds: training loss, validation macro-F1 (star: best epoch) and learning rate. | results_for_paper/g01_lora_dinobloom_s/fold0_train_log.jsonl (folds 0 to 4), scripts/make_ft_figures.py |
 | Figure 7.12 | Pooled out-of-fold confusion matrix of the low-rank adaptation (g01). | results_for_paper/g01_lora_dinobloom_s/cv_summary.json, scripts/make_ft_figures.py |
-| Table 7.10 | Classification approaches: values listed in the project proposal and measured results of this work. | docs/results/stage_ablation.json, docs/results/cv_dinobloom_s_frozen_mil.json, results_for_paper/g01_lora_dinobloom_s/cv_summary.json |
+| Table 7.10 | First-iteration recurrent model (FBPTT) against back-propagation through time (BPTT) and a logistic head on image-mean features, pooled over | results_for_paper/fbptat/cv_summary.json, docs/results/cv_dinobloom_s_frozen_mil.json |
+| Table 7.11 | Per-fold results of the FBPTT network. The validation macro-F1 is that of the selected order nu, and the other values are those of the test  | results_for_paper/fbptat/cv_summary.json |
+| Table 7.12 | Classification approaches: values listed in the project proposal and measured results of this work. | docs/results/stage_ablation.json, docs/results/cv_dinobloom_s_frozen_mil.json, results_for_paper/g01_lora_dinobloom_s/cv_summary.json |
 | Table A.1 | Parameters of the preprocessing configuration (section, name and value). | docs/results/dataset_stats.json (pipeline_config), src/leukemia_pp/config.py |
 | Table B.1 | Shortcut audit: balanced accuracy of a random-forest classifier that sees only the named quantity. | docs/results/audit_full_dataset.json |
 | Table C.1 | Images misclassified by the headline model. | docs/results/cv_run/fold0/predictions.csv (folds 0 to 4) |

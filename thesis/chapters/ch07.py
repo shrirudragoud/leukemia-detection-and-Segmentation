@@ -2,7 +2,7 @@
 from core import CITATION_NEEDED as CN, chapter
 import math
 
-from data import ABL, CELLS, CL, CURVE, CV, CVCFG, DS, EMB, FOLD, G01, G01CFG, LEAK, TEST, XAI, ci, f1, f2, f3, pct
+from data import ABL, CELLS, CL, CURVE, CV, CVCFG, DS, EMB, FB, FOLD, G01, G01CFG, LEAK, TEST, XAI, ci, f1, f2, f3, pct
 
 FIG = "paper/figures/"
 THS = "thesis/figures/"
@@ -39,14 +39,14 @@ def ch7(d):
         "single-cell images from hematology [@koch2024]. The simplest reproducible use of such a model is to keep it frozen, compute one embedding per cell and train a small head on top.")
     d.p("An image of a smear contains several cells but has only one label, which is a multiple-instance problem. Attention-based pooling weights the instances and forms an image-level representation "
         "whose size does not depend on the number of instances [@ilse2018]. Low-rank adaptation (LoRA) allows the encoder itself to be adapted with few additional parameters [@hu2022]. "
-        "The proposal of this project names a recurrent network trained by fractional-order back-propagation through time (FBPTAT) as the classifier "
-        f"{CN}.")
+        "The proposal of this project names a recurrent network trained by fractional-order back-propagation through time (FBPTAT) as the classifier. "
+        "Elman recurrent networks [@elman1990] are trained by back-propagation through time [@werbos1990], and a fractional gradient-based learning algorithm for such networks was proposed in [@khan2018].")
     d.p("The reliability of the reported accuracy depends as much on the evaluation as on the model. Data leakage is a documented cause of overoptimistic results in machine-learning-based science "
         "[@kapoor2023], and failures of evaluation are common in medical imaging [@varoquaux2022; @roberts2021]. Classifiers can rely on shortcuts that correlate with the label in a dataset but have no "
         "relation to the disease [@geirhos2020; @degrave2021]. Blocked cross-validation is the recognised remedy where observations are dependent [@roberts2017], and a leakage-aware benchmark has "
         "been reported for leukemia detection [@albzour2026]. For the dataset used here, no patient identifiers are available, so the group structure has to be inferred.")
     d.p("In this chapter, we report an attention-based classifier on frozen DinoBloom-S features of isolated cells, evaluated with contiguous session-aware folds that carry an embargo, together with a shortcut audit, "
-        "a calibration of the output probabilities and a comparison with an adapted encoder. The FBPTAT network of the proposal was not implemented in this work, and no result for it is reported.")
+        "a calibration of the output probabilities and a comparison with an adapted encoder. A recurrent network of the FBPTAT type was implemented afterwards as a first-iteration model, trained on a CPU, and it is reported in a separate section of the results for comparison. It is not the main model of the work.")
 
     # ------------------------------------------------------------------ 7.2
     d.sec("Design and operation")
@@ -242,6 +242,53 @@ def ch7(d):
     d.p("Two explanations are possible, and neither was tested: the frozen encoder already contains the information that is needed, or the adapters learned cues that are specific to a session and do not hold across the embargo boundary. "
         "Only one of the eight fine-tuning configurations that were prepared was run to completion within the available compute, so the result cannot show whether the lower accuracy is caused by the adaptation method, by the encoder or by the settings.")
 
+    # ------------------------------------------------------------------ 7.3 first-iteration recurrent model
+    fb, fbp, bb, lg = FB["pooled"], FB["pooled_ci"], FB["baselines"]["BPTT"], FB["baselines"]["logistic"]
+    fbf = FB["per_fold"]
+    fbc = FB["candidates_by_fold"]
+    fcm = fb["confusion"]
+    d.sub("First-iteration recurrent model (FBPTAT)")
+    d.p("The recurrent network of the project proposal was implemented as a first-iteration model, in order to report a result for it under the same protocol as the main model. It is not the main model of this work, which remains the attention-based classifier on frozen DinoBloom-S features. "
+        f"The network is an Elman recurrent network [@elman1990] with {FB['fit_config']['hidden']} hidden units. It reads the cells of one image as a sequence, ordered by decreasing area, and each step is a vector of {FB['n_features']} per-cell features of blocks 2 to 4 "
+        "(shape, texture, APC, Laplacian of Gaussian, HDS edge, pure-IMF and IMF energies). The image is classified from the last hidden state. The gradient is the exact back-propagation-through-time gradient [@werbos1990], and the weight update is the first-order truncation "
+        "of the Caputo fractional derivative of order nu, w <- w - lr g - frac_lr g |w|^(1-nu) / Gamma(2-nu), where g is the gradient. For frac_lr equal to 0 it reduces to plain gradient descent, and for nu equal to 1 it equals gradient descent with the learning rate lr + frac_lr.")
+    d.p("The update rule is a reconstruction. It was written from a third-party summary of the fractional back-propagation-through-time algorithm of [@khan2018] and from the standard truncation of the Caputo derivative, because the full text of the paper was not available. "
+        "It implements the same idea but is not verified to be identical to the published algorithm, and the results below are results of this reconstruction and not of the published method. The method was also not checked against the original authors' reported experiments. "
+        "In this document, the abbreviation FBPTAT follows the project proposal, and the code of the project calls the training method Fractional Back-Propagation Through Time (FBPTT).")
+    d.p(f"The model was trained on a CPU, with the same five contiguous folds and the embargo of 37 image numbers as the main model, with {FB['n_images']} images in {FB['n_groups']} groups. In each fold, the order nu in {{{', '.join(str(n) for n in FB['fit_config']['nus'])}}} was chosen by the validation macro-F1 only, "
+        f"and the test images were scored once. The training budget was short: {FB['fit_config']['epochs']} epochs with a batch size of {FB['fit_config']['batch']}, a learning rate of {FB['fit_config']['lr']}, a fractional learning rate of {FB['fit_config']['frac_lr']}, one random seed, and a patience of {FB['fit_config']['patience']} epochs, which equals the number of epochs, so that early stopping could not act. "
+        "All candidates ran the full number of epochs, and the training loss of the FBPTT runs was still decreasing in the last epoch in all five folds, so the networks were not trained to convergence, and the numbers below are those of an under-trained first iteration. "
+        f"Two reference models were trained with the same folds: Back-Propagation Through Time (BPTT) without the fractional term and a logistic head on the image-mean features. The probabilities of the two recurrent models were temperature-scaled. The complete run, including the training of all candidates in the five folds, took {FB['seconds']:.0f} seconds of training on the CPU.")
+    d.p("The pooled results are listed in Table {T:fbptat}, and the results of the folds in Table {T:fbptat_folds}.")
+    d.tab("fbptat", "First-iteration recurrent model (FBPTT) against back-propagation through time (BPTT) and a logistic head on image-mean features, pooled over the five folds, with 95% cluster-bootstrap confidence intervals over groups.",
+          ["Model", "Balanced accuracy", "95% CI", "Macro-F1", "AUROC", "Sensitivity", "Specificity", "ECE"],
+          [["FBPTT (selected nu)", f3(fb["balanced_accuracy"]), ci(fbp["balanced_accuracy"]), f3(fb["macro_f1"]), f3(fb["auroc_ovr"]), f3(fb["sensitivity"]), f3(fb["specificity"]), f3(fb["ece"])],
+           ["BPTT (selected lr)", f3(bb["pooled"]["balanced_accuracy"]), ci(bb["pooled_ci"]["balanced_accuracy"]), f3(bb["pooled"]["macro_f1"]), f3(bb["pooled"]["auroc_ovr"]), f3(bb["pooled"]["sensitivity"]), f3(bb["pooled"]["specificity"]), f3(bb["pooled"]["ece"])],
+           ["Logistic, image-mean features", f3(lg["pooled"]["balanced_accuracy"]), ci(lg["pooled_ci"]["balanced_accuracy"]), f3(lg["pooled"]["macro_f1"]), f3(lg["pooled"]["auroc_ovr"]), f3(lg["pooled"]["sensitivity"]), f3(lg["pooled"]["specificity"]), f3(lg["pooled"]["ece"])],
+           ["Frozen DinoBloom-S with attention head (main model)", f3(pool["balanced_accuracy"]), ci(pci["balanced_accuracy"]), f3(pool["macro_f1"]), f3(pool["auroc_ovr"]), f3(pool["sensitivity"]), f3(pool["specificity"]), f3(pool["ece"])]],
+          widths=[3.4, 1.2, 1.6, 1.0, 1.0, 1.1, 1.1, 0.9], align=["left"] + ["center"] * 7,
+          src=["results_for_paper/fbptat/cv_summary.json", "docs/results/cv_dinobloom_s_frozen_mil.json"])
+    pd = FB["paired_fbptt_minus_bptt_balanced_accuracy"]
+    d.p(f"The FBPTT network reaches a balanced accuracy of {f3(fb['balanced_accuracy'])} (95% CI {ci(fbp['balanced_accuracy'])}) and an area under the ROC curve of {f3(fb['auroc_ovr'])} (Table {{T:fbptat}}). "
+        f"This is {100 * (pool['balanced_accuracy'] - fb['balanced_accuracy']):.1f} percentage points lower than the main model, and the interval of the FBPTT network ({ci(fbp['balanced_accuracy'])}) does not overlap the interval of the main model ({ci(pci['balanced_accuracy'])}). "
+        f"The fractional step gave no measurable gain over ordinary back-propagation through time: the balanced accuracy is {f3(fb['balanced_accuracy'])} for FBPTT and {f3(bb['pooled']['balanced_accuracy'])} for BPTT, and the paired difference is {pd['diff']:+.3f} (95% CI {pd['lo']:+.3f} to {pd['hi']:+.3f}, p = {pd['p']:.3f}). "
+        f"The logistic head on the image-mean features reaches {f3(lg['pooled']['balanced_accuracy'])} and is therefore only {100 * (fb['balanced_accuracy'] - lg['pooled']['balanced_accuracy']):.1f} percentage points below the recurrent networks, with a sensitivity of {f3(lg['pooled']['sensitivity'])} against {f3(fb['sensitivity'])}. "
+        "The sequence structure and the fractional update therefore add little over a linear model of the mean features in this first iteration, and the differences between the three models were not tested for significance except for the pair FBPTT and BPTT.")
+    d.tab("fbptat_folds", "Per-fold results of the FBPTT network. The validation macro-F1 is that of the selected order nu, and the other values are those of the test stretch of the fold (temperature-scaled).",
+          ["Fold", "Selected order", "Validation macro-F1", "Test balanced accuracy", "Test macro-F1", "Test AUROC", "Test ECE"],
+          [[str(f["fold"]), f["selected"].replace("FBPTT ", ""), f3(f["val_macro_f1"]), f3(f["test"]["balanced_accuracy"]), f3(f["test"]["macro_f1"]), f3(f["test"]["auroc_ovr"]), f3(f["test"]["ece"])] for f in fbf],
+          widths=[1.0, 2.4, 2.4, 2.6, 2.0, 1.8, 1.6], align=["center"] * 7, src=["results_for_paper/fbptat/cv_summary.json"])
+    f0 = fbf[0]["test"]
+    d.p(f"The variation between the folds is large. The balanced accuracy of the folds ranges from {f3(min(f['test']['balanced_accuracy'] for f in fbf))} to {f3(max(f['test']['balanced_accuracy'] for f in fbf))} with a standard deviation of {f3(FB['per_fold_sd']['balanced_accuracy'])} "
+        f"and fold 0 is the weak one: the recall of the Pre class is {f0['per_class_recall'][2]:.3f} there, since {f0['confusion'][2][1]} of {sum(f0['confusion'][2])} Pre images were called Early, although its validation macro-F1 ({f3(fbf[0]['val_macro_f1'])}) was the highest of the folds. "
+        f"The validation macro-F1 of the selected configuration therefore did not predict the test result well. The order nu = 0.9 was selected in four folds and nu = 0.5 in fold 0; "
+        f"the validation macro-F1 of the three orders differs by at most {max(max(x['val_macro_f1'] for x in f['candidates'] if x['family'] == 'fbptt') - min(x['val_macro_f1'] for x in f['candidates'] if x['family'] == 'fbptt') for f in fbc):.3f} within a fold, so the selection of nu rests on small differences. "
+        f"The pooled recall per class is {fb['per_class_recall'][0]:.3f} (Benign), {fb['per_class_recall'][1]:.3f} (Early), {fb['per_class_recall'][2]:.3f} (Pre) and {fb['per_class_recall'][3]:.3f} (Pro). "
+        f"The Pre class is the hardest, with {fcm[2][1]} images called Early and {fcm[2][3]} called Pro out of {sum(fcm[2])}, and {fcm[1][0]} Early images are called Benign. "
+        f"The pooled calibration error after temperature scaling is {f3(fb['ece'])}, but the mean of the per-fold values is {f3(FB['per_fold_mean']['ece'])}, so the calibration is not stable between folds.")
+    d.p("In summary, the first-iteration FBPTAT network is a working and reproducible baseline for the recurrent model of the proposal, and it is clearly below the main model in accuracy. "
+        "Whether a longer training, more seeds, a wider range of nu, or the exact published update rule would change this was not tested. The folds, the features and the image set are those of the main model, but the preprocessing was run again for this experiment on a CPU, and the features are those of that run.")
+
     # ------------------------------------------------------------------ 7.4
     d.sec("Implementation and measurement")
     d.p("The classifier is implemented in Python with PyTorch [@paszke2019] and the model library timm [@wightman2019]; the optimiser is AdamW [@loshchilov2019], which decouples the weight decay from the gradient update of Adam [@kingma2015], "
@@ -271,7 +318,7 @@ def ch7(d):
            ["This work", "Frozen DinoBloom-S with attention head", f"Balanced accuracy {f3(pool['balanced_accuracy'])}", "Four classes, contiguous folds, embargo 37"]],
           widths=[1.6, 4.4, 2.4, 2.6], align=["left"] * 4, src=["docs/results/stage_ablation.json", "docs/results/cv_dinobloom_s_frozen_mil.json", "results_for_paper/g01_lora_dinobloom_s/cv_summary.json"])
     d.p("The classifier of this work is the best of the three configurations that were measured with the same folds and embargo. The hand-made features of blocks 2 to 4, which are the natural input of a feature-based classifier "
-        "such as the proposed FBPTAT network, reach a balanced accuracy of 0.875, which is lower than that of the frozen encoder but far above the chance level of 0.25. "
+        "such as the proposed FBPTAT network, reach a balanced accuracy of 0.875 with a logistic head, which is lower than that of the frozen encoder but far above the chance level of 0.25. The first-iteration FBPTAT network of this chapter, which reads the same hand-made features cell by cell, reaches a balanced accuracy of " + f3(FB["pooled"]["balanced_accuracy"]) + ", which is also lower than that of the frozen encoder. "
         "Studies on public leukemia datasets frequently report evaluation on random image-level splits (the literature was not audited systematically), and the protocol of this work differs, so its numbers should not be ranked against theirs. "
         "The evaluation of this chapter has five limits. There are no patient identifiers, and the groups are a proxy. All classes appear to come from different sessions, so classification cannot be separated from the identification of the session. "
         "There is one dataset and no external test set. The pretraining collection of DinoBloom may include related data, which could not be verified. The calibration was fitted and tested on the same dataset.")

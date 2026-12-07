@@ -18,12 +18,12 @@
   ],
   "certificate_sign": "Place: [CITY]          Date: [DD/MM/YYYY]          [GUIDE NAME], Research Guide          Signature: ____________",
   "abstract": [
-   "Acute lymphoblastic leukemia (ALL) is the most common cancer of children, and the examination of a stained blood smear is an inexpensive first step of its diagnosis that automated image analysis could support. Some studies report very high accuracy on public smear datasets, but these datasets rarely contain patient identifiers and their classes appear to have been imaged under different conditions, so it is unclear how much of the accuracy reflects the cells. This work designs a processing chain for the four-class detection of ALL cells in 3256 smear images, which consists of a stabilised Hybrid Diffusion-Steered (HDS) edge detector, an Adaptive Principal Curvature (APC) structure layer with a colour-based cell segmentation that replaces everything outside the cells by a neutral colour, a Bidimensional Ensemble Empirical Mode Decomposition (BEEMD) with a selection of pure modes, and an attention-based classifier on frozen foundation-model features, and it evaluates the chain with contiguous session-aware folds that carry an embargo. The stabilised HDS raises the signal-to-noise ratio by 12.3 dB on additive noise, where the prototype form lowers it by 17.2 dB, the classifier reaches a balanced accuracy of 0.968 (95% confidence interval 0.955 to 0.978), the background colour alone predicts the class with a balanced accuracy of 0.823, and removing the training images near the test images lowers the accuracy to 0.744, against 0.954 for the random removal of the same number of images. The results give a verified, calibrated and reproducible basis for screening support on this dataset, and they show that session-aware evaluation and an audit of shortcuts are needed before accuracy figures on such datasets can be interpreted."
+   "Acute lymphoblastic leukemia (ALL) is the most common cancer of children, and the examination of a stained blood smear is an inexpensive first step of its diagnosis that automated image analysis could support. Some studies report very high accuracy on public smear datasets, but these datasets rarely contain patient identifiers and their classes appear to have been imaged under different conditions, so it is unclear how much of the accuracy reflects the cells. This work designs a processing chain for the four-class detection of ALL cells in 3256 smear images, which consists of a stabilised Hybrid Diffusion-Steered (HDS) edge detector, an Adaptive Principal Curvature (APC) structure layer with a colour-based cell segmentation that replaces everything outside the cells by a neutral colour, a Bidimensional Ensemble Empirical Mode Decomposition (BEEMD) with a selection of pure modes, and an attention-based classifier on frozen foundation-model features, and it evaluates the chain with contiguous session-aware folds that carry an embargo. The stabilised HDS raises the signal-to-noise ratio by 12.3 dB on additive noise, where the prototype form lowers it by 17.2 dB, the classifier reaches a balanced accuracy of 0.968 (95% confidence interval 0.955 to 0.978), the background colour alone predicts the class with a balanced accuracy of 0.823, and removing the training images near the test images lowers the accuracy to 0.744, against 0.954 for the random removal of the same number of images. The results give a verified, calibrated and reproducible basis for screening support on this dataset, and they show that session-aware evaluation and an audit of shortcuts are needed before accuracy figures on such datasets can be interpreted. A first-iteration recurrent network trained with a reconstructed fractional back-propagation rule on hand-made cell features, trained on a central processing unit, reaches a balanced accuracy of 0.879 under the same folds and gives no gain over ordinary back-propagation through time."
   ],
   "abstract_blocks": [
    {
     "t": "p",
-    "text": "Acute lymphoblastic leukemia (ALL) is the most common cancer of children, and the examination of a stained blood smear is an inexpensive first step of its diagnosis that automated image analysis could support. Some studies report very high accuracy on public smear datasets, but these datasets rarely contain patient identifiers and their classes appear to have been imaged under different conditions, so it is unclear how much of the accuracy reflects the cells. This work designs a processing chain for the four-class detection of ALL cells in 3256 smear images, which consists of a stabilised Hybrid Diffusion-Steered (HDS) edge detector, an Adaptive Principal Curvature (APC) structure layer with a colour-based cell segmentation that replaces everything outside the cells by a neutral colour, a Bidimensional Ensemble Empirical Mode Decomposition (BEEMD) with a selection of pure modes, and an attention-based classifier on frozen foundation-model features, and it evaluates the chain with contiguous session-aware folds that carry an embargo. The stabilised HDS raises the signal-to-noise ratio by 12.3 dB on additive noise, where the prototype form lowers it by 17.2 dB, the classifier reaches a balanced accuracy of 0.968 (95% confidence interval 0.955 to 0.978), the background colour alone predicts the class with a balanced accuracy of 0.823, and removing the training images near the test images lowers the accuracy to 0.744, against 0.954 for the random removal of the same number of images. The results give a verified, calibrated and reproducible basis for screening support on this dataset, and they show that session-aware evaluation and an audit of shortcuts are needed before accuracy figures on such datasets can be interpreted."
+    "text": "Acute lymphoblastic leukemia (ALL) is the most common cancer of children, and the examination of a stained blood smear is an inexpensive first step of its diagnosis that automated image analysis could support. Some studies report very high accuracy on public smear datasets, but these datasets rarely contain patient identifiers and their classes appear to have been imaged under different conditions, so it is unclear how much of the accuracy reflects the cells. This work designs a processing chain for the four-class detection of ALL cells in 3256 smear images, which consists of a stabilised Hybrid Diffusion-Steered (HDS) edge detector, an Adaptive Principal Curvature (APC) structure layer with a colour-based cell segmentation that replaces everything outside the cells by a neutral colour, a Bidimensional Ensemble Empirical Mode Decomposition (BEEMD) with a selection of pure modes, and an attention-based classifier on frozen foundation-model features, and it evaluates the chain with contiguous session-aware folds that carry an embargo. The stabilised HDS raises the signal-to-noise ratio by 12.3 dB on additive noise, where the prototype form lowers it by 17.2 dB, the classifier reaches a balanced accuracy of 0.968 (95% confidence interval 0.955 to 0.978), the background colour alone predicts the class with a balanced accuracy of 0.823, and removing the training images near the test images lowers the accuracy to 0.744, against 0.954 for the random removal of the same number of images. The results give a verified, calibrated and reproducible basis for screening support on this dataset, and they show that session-aware evaluation and an audit of shortcuts are needed before accuracy figures on such datasets can be interpreted. A first-iteration recurrent network trained with a reconstructed fractional back-propagation rule on hand-made cell features, trained on a central processing unit, reaches a balanced accuracy of 0.879 under the same folds and gives no gain over ordinary back-propagation through time."
    }
   ],
   "keywords": "acute lymphoblastic leukemia; blood smear; edge detection; empirical mode decomposition; foundation model; session-aware evaluation",
@@ -127,7 +127,7 @@
   },
   {
    "t": "p",
-   "text": "The experimental setup includes 3256 images of a public dataset, a processing chain written in Python with scikit-image, OpenCV and SciPy, a classifier written with PyTorch and timm, and statistical analysis with scikit-learn. The frozen-encoder experiments ran on a central processing unit (CPU), and the adaptation of the encoder ran on a graphics processing unit (GPU) session of the Kaggle platform. All numbers reported in this document were read from result files of the project, and the code is released with them. The recurrent network of the project proposal, trained with Fractional Back-Propagation Through Adaptive Time (FBPTAT), was not implemented, and block 5 was realised with the attention-based classifier. The graphical user interface (GUI) of block 7 was developed separately and is outside the scope of this document.",
+   "text": "The experimental setup includes 3256 images of a public dataset, a processing chain written in Python with scikit-image, OpenCV and SciPy, a classifier written with PyTorch and timm, and statistical analysis with scikit-learn. The frozen-encoder experiments ran on a central processing unit (CPU), and the adaptation of the encoder ran on a graphics processing unit (GPU) session of the Kaggle platform. All numbers reported in this document were read from result files of the project, and the code is released with them. The recurrent network of the project proposal, trained with Fractional Back-Propagation Through Adaptive Time (FBPTAT), was implemented later as a first-iteration model that was trained on a CPU and is reported in Chapter 7 for comparison, whereas block 5 of the main system is realised with the attention-based classifier on frozen foundation-model features, which remains the main model. The graphical user interface (GUI) of block 7 was developed separately and is outside the scope of this document.",
    "noindent": false
   },
   {
@@ -360,7 +360,7 @@
   },
   {
    "t": "p",
-   "text": "The proposal further names a recurrent network trained with fractional-order back-propagation through time as the classifier, which builds on a fractional-order back-propagation method for neural networks [CITATION NEEDED], and a maximum-relevance minimum-redundancy criterion for feature selection [CITATION NEEDED].",
+   "text": "The proposal further names a recurrent network trained with fractional-order back-propagation through time as the classifier, for which a fractional gradient-based learning algorithm for recurrent networks was proposed in [33], and a maximum-relevance minimum-redundancy criterion for feature selection, which was proposed in [34]. Recurrent networks of the Elman type [35] are trained by back-propagation through time [36], and the fractional variant replaces the gradient step by a fractional-order step. Chapter 7 reports a first-iteration model of this kind. The maximum-relevance minimum-redundancy selection was not implemented.",
    "noindent": false
   },
   {
@@ -370,7 +370,7 @@
   },
   {
    "t": "p",
-   "text": "In [33], transfer learning was surveyed, and in [34], it was shown that the transfer of features depends on the architecture and the source data. In [35], the attention mechanism that underlies transformers was introduced, and in [9], it was applied to image patches. In [36], self-supervised training of vision transformers was shown to produce features with useful emergent properties, and in [10], this was scaled to general-purpose features without supervision. In [11], the training was continued on a large collection of hematology cell images to obtain cell embeddings. In [37], an attention mechanism was proposed for multiple-instance learning, and in [38], low-rank adaptation was proposed to adapt a large model with few trainable parameters.",
+   "text": "In [37], transfer learning was surveyed, and in [38], it was shown that the transfer of features depends on the architecture and the source data. In [39], the attention mechanism that underlies transformers was introduced, and in [9], it was applied to image patches. In [40], self-supervised training of vision transformers was shown to produce features with useful emergent properties, and in [10], this was scaled to general-purpose features without supervision. In [11], the training was continued on a large collection of hematology cell images to obtain cell embeddings. In [41], an attention mechanism was proposed for multiple-instance learning, and in [42], low-rank adaptation was proposed to adapt a large model with few trainable parameters.",
    "noindent": false
   },
   {
@@ -380,7 +380,7 @@
   },
   {
    "t": "p",
-   "text": "In [12], methodological failures of machine learning in medical imaging were reviewed, including small and biased datasets and evaluation on data that overlap with the training data. Similarly, in [39], most machine-learning studies of COVID-19 imaging were found to be at high risk of bias. In [13], leakage was described as a cause of failures of reproducibility across scientific fields, with a taxonomy of leakage types. In [40], shortcut learning was defined as the use of features that correlate with the label in the dataset but not with the task, and in [41], it was shown that classifiers of chest radiographs rely on such shortcuts. In [42], sanity checks were proposed for saliency maps, and the checks showed that some popular maps do not depend on the model. Blocked cross-validation was recommended in [43] for dependent data, and the estimation of accuracy by cross-validation and bootstrap was studied in [44], and inference for the generalisation error in [45]. For leukemia detection, a benchmark of machine-learning, deep-learning and transformer models under a leakage-aware evaluation was reported in [46].",
+   "text": "In [12], methodological failures of machine learning in medical imaging were reviewed, including small and biased datasets and evaluation on data that overlap with the training data. Similarly, in [43], most machine-learning studies of COVID-19 imaging were found to be at high risk of bias. In [13], leakage was described as a cause of failures of reproducibility across scientific fields, with a taxonomy of leakage types. In [44], shortcut learning was defined as the use of features that correlate with the label in the dataset but not with the task, and in [45], it was shown that classifiers of chest radiographs rely on such shortcuts. In [46], sanity checks were proposed for saliency maps, and the checks showed that some popular maps do not depend on the model. Blocked cross-validation was recommended in [47] for dependent data, and the estimation of accuracy by cross-validation and bootstrap was studied in [48], and inference for the generalisation error in [49]. For leukemia detection, a benchmark of machine-learning, deep-learning and transformer models under a leakage-aware evaluation was reported in [50].",
    "noindent": false
   },
   {
@@ -390,7 +390,7 @@
   },
   {
    "t": "p",
-   "text": "In the literature, edge-preserving denoisers and structure detectors are designed for other image types, such as speckle noise in ultrasound images or vessels, and the cited decomposition methods leave the selection of the modes open. Classification studies of blood smears report high accuracies, but their datasets rarely contain patient identifiers, so a random split of the images cannot exclude leakage, and a classifier can learn the conditions of the acquisition instead of the cells. Among the works surveyed here, only [46] addresses leakage in leukemia detection explicitly. This work addresses the gap by stabilising and testing the denoising and edge-detection stage, by adapting the structure detector and the mode decomposition to blood smears and measuring what each contributes, and by evaluating a foundation-model classifier with a leakage-aware protocol that includes an audit of the shortcuts in the data.",
+   "text": "In the literature, edge-preserving denoisers and structure detectors are designed for other image types, such as speckle noise in ultrasound images or vessels, and the cited decomposition methods leave the selection of the modes open. Classification studies of blood smears report high accuracies, but their datasets rarely contain patient identifiers, so a random split of the images cannot exclude leakage, and a classifier can learn the conditions of the acquisition instead of the cells. Among the works surveyed here, only [50] addresses leakage in leukemia detection explicitly. This work addresses the gap by stabilising and testing the denoising and edge-detection stage, by adapting the structure detector and the mode decomposition to blood smears and measuring what each contributes, and by evaluating a foundation-model classifier with a leakage-aware protocol that includes an audit of the shortcuts in the data.",
    "noindent": false
   },
   {
@@ -527,7 +527,7 @@
   },
   {
    "t": "p",
-   "text": "In a multiple-instance problem, a label belongs to a bag of instances, here the cells of one image, and not to the individual instances. A permutation-invariant pooling combines the instances into one representation, and a gated attention mechanism learns a weight for each instance [37], as given in Equation 3.7.",
+   "text": "In a multiple-instance problem, a label belongs to a bag of instances, here the cells of one image, and not to the individual instances. A permutation-invariant pooling combines the instances into one representation, and a gated attention mechanism learns a weight for each instance [41], as given in Equation 3.7.",
    "noindent": false
   },
   {
@@ -548,7 +548,7 @@
   },
   {
    "t": "p",
-   "text": "Because the classes are unequal in size, the primary measure is the balanced accuracy, the mean of the per-class recalls [47], as given in Equation 3.8.",
+   "text": "Because the classes are unequal in size, the primary measure is the balanced accuracy, the mean of the per-class recalls [51], as given in Equation 3.8.",
    "noindent": false
   },
   {
@@ -586,7 +586,7 @@
   },
   {
    "t": "p",
-   "text": "A measured accuracy estimates the performance on new data only if the test images are independent of the training images. For smears, images of the same slide, patient or session are not independent, and when a dataset carries no identifier, a random split of images can place such images on both sides of the split. Leakage of this kind is a documented cause of overoptimistic results [13], and blocked cross-validation is the recognised remedy where observations are dependent [43]. Chapter 7 applies it to the order of capture.",
+   "text": "A measured accuracy estimates the performance on new data only if the test images are independent of the training images. For smears, images of the same slide, patient or session are not independent, and when a dataset carries no identifier, a random split of images can place such images on both sides of the split. Leakage of this kind is a documented cause of overoptimistic results [13], and blocked cross-validation is the recognised remedy where observations are dependent [47]. Chapter 7 applies it to the order of capture.",
    "noindent": false
   },
   {
@@ -1426,7 +1426,7 @@
   },
   {
    "t": "p",
-   "text": "The Canny edge map [48] uses a high threshold computed from the Otsu threshold of the grey image and a low threshold equal to half of it. The values of the parameters of the three layers are listed in Table 5.1.",
+   "text": "The Canny edge map [52] uses a high threshold computed from the Otsu threshold of the grey image and a low threshold equal to half of it. The values of the parameters of the three layers are listed in Table 5.1.",
    "noindent": true
   },
   {
@@ -1967,7 +1967,7 @@
   },
   {
    "t": "p",
-   "text": "The stage is implemented in Python with the libraries scikit-image [49] and OpenCV [48]. All parameters belong to a frozen configuration object whose hash is stored with every output, and the preprocessing of the 3256 images took 10.5 minutes. The measured time of the segmentation, the feature extraction and the three response layers together is 81.2 ms per image on a CPU. Automated tests with synthetic fields of known geometry cover the segmentation, the neutralisation and the response layers, and the complete test suite of 189 tests passed with 0 failures.",
+   "text": "The stage is implemented in Python with the libraries scikit-image [53] and OpenCV [52]. All parameters belong to a frozen configuration object whose hash is stored with every output, and the preprocessing of the 3256 images took 10.5 minutes. The measured time of the segmentation, the feature extraction and the three response layers together is 81.2 ms per image on a CPU. Automated tests with synthetic fields of known geometry cover the segmentation, the neutralisation and the response layers, and the complete test suite of 189 tests passed with 0 failures.",
    "noindent": false
   },
   {
@@ -2753,22 +2753,22 @@
   },
   {
    "t": "p",
-   "text": "The final blocks of the system turn the isolated cell crops into a decision for the image. Training a deep network from scratch on a few thousand images is unreliable, so transfer learning from a source task is the usual way to obtain good features [33]. How well features transfer depends on the architecture and on the source data [34]. Vision transformers [9] trained by self-supervision [10, 36] provide general features without labels, and DinoBloom continues such training on a large collection of single-cell images from hematology [11]. The simplest reproducible use of such a model is to keep it frozen, compute one embedding per cell and train a small head on top.",
+   "text": "The final blocks of the system turn the isolated cell crops into a decision for the image. Training a deep network from scratch on a few thousand images is unreliable, so transfer learning from a source task is the usual way to obtain good features [37]. How well features transfer depends on the architecture and on the source data [38]. Vision transformers [9] trained by self-supervision [10, 40] provide general features without labels, and DinoBloom continues such training on a large collection of single-cell images from hematology [11]. The simplest reproducible use of such a model is to keep it frozen, compute one embedding per cell and train a small head on top.",
    "noindent": false
   },
   {
    "t": "p",
-   "text": "An image of a smear contains several cells but has only one label, which is a multiple-instance problem. Attention-based pooling weights the instances and forms an image-level representation whose size does not depend on the number of instances [37]. Low-rank adaptation (LoRA) allows the encoder itself to be adapted with few additional parameters [38]. The proposal of this project names a recurrent network trained by fractional-order back-propagation through time (FBPTAT) as the classifier [CITATION NEEDED].",
+   "text": "An image of a smear contains several cells but has only one label, which is a multiple-instance problem. Attention-based pooling weights the instances and forms an image-level representation whose size does not depend on the number of instances [41]. Low-rank adaptation (LoRA) allows the encoder itself to be adapted with few additional parameters [42]. The proposal of this project names a recurrent network trained by fractional-order back-propagation through time (FBPTAT) as the classifier. Elman recurrent networks [35] are trained by back-propagation through time [36], and a fractional gradient-based learning algorithm for such networks was proposed in [33].",
    "noindent": false
   },
   {
    "t": "p",
-   "text": "The reliability of the reported accuracy depends as much on the evaluation as on the model. Data leakage is a documented cause of overoptimistic results in machine-learning-based science [13], and failures of evaluation are common in medical imaging [12, 39]. Classifiers can rely on shortcuts that correlate with the label in a dataset but have no relation to the disease [40, 41]. Blocked cross-validation is the recognised remedy where observations are dependent [43], and a leakage-aware benchmark has been reported for leukemia detection [46]. For the dataset used here, no patient identifiers are available, so the group structure has to be inferred.",
+   "text": "The reliability of the reported accuracy depends as much on the evaluation as on the model. Data leakage is a documented cause of overoptimistic results in machine-learning-based science [13], and failures of evaluation are common in medical imaging [12, 43]. Classifiers can rely on shortcuts that correlate with the label in a dataset but have no relation to the disease [44, 45]. Blocked cross-validation is the recognised remedy where observations are dependent [47], and a leakage-aware benchmark has been reported for leukemia detection [50]. For the dataset used here, no patient identifiers are available, so the group structure has to be inferred.",
    "noindent": false
   },
   {
    "t": "p",
-   "text": "In this chapter, we report an attention-based classifier on frozen DinoBloom-S features of isolated cells, evaluated with contiguous session-aware folds that carry an embargo, together with a shortcut audit, a calibration of the output probabilities and a comparison with an adapted encoder. The FBPTAT network of the proposal was not implemented in this work, and no result for it is reported.",
+   "text": "In this chapter, we report an attention-based classifier on frozen DinoBloom-S features of isolated cells, evaluated with contiguous session-aware folds that carry an embargo, together with a shortcut audit, a calibration of the output probabilities and a comparison with an adapted encoder. A recurrent network of the FBPTAT type was implemented afterwards as a first-iteration model, trained on a CPU, and it is reported in a separate section of the results for comparison. It is not the main model of the work.",
    "noindent": false
   },
   {
@@ -3051,7 +3051,7 @@
   },
   {
    "t": "p",
-   "text": "The probabilities are calibrated by temperature scaling [50], in which the logits **z** are divided by a single temperature *T* that is fitted on the validation stretch by minimising the negative log-likelihood, as given in Equation 7.6. The calibration quality is measured by the expected calibration error (ECE) of Equation 7.7.",
+   "text": "The probabilities are calibrated by temperature scaling [54], in which the logits **z** are divided by a single temperature *T* that is fitted on the validation stretch by minimising the negative log-likelihood, as given in Equation 7.6. The calibration quality is measured by the expected calibration error (ECE) of Equation 7.7.",
    "noindent": false
   },
   {
@@ -3078,7 +3078,7 @@
   },
   {
    "t": "p",
-   "text": "Balanced accuracy is the mean of the per-class recalls and is the primary measure, because the classes are unequal [47]. Macro-F1 is the mean over the classes of the harmonic mean of precision and recall. The one-vs-rest area under the receiver operating characteristic curve (AUROC), the sensitivity and the specificity of the benign-versus-malignant decision, in which the Early, Pre and Pro classes count as positive, and the calibration error are also reported. All measures are computed from the out-of-fold predictions of the five folds pooled. A 95% confidence interval (CI) comes from a cluster bootstrap that resamples whole groups [51, 52] with 1000 resamples, and paired comparisons use the same resampling for both variants with Holm's correction [53].",
+   "text": "Balanced accuracy is the mean of the per-class recalls and is the primary measure, because the classes are unequal [51]. Macro-F1 is the mean over the classes of the harmonic mean of precision and recall. The one-vs-rest area under the receiver operating characteristic curve (AUROC), the sensitivity and the specificity of the benign-versus-malignant decision, in which the Early, Pre and Pro classes count as positive, and the calibration error are also reported. All measures are computed from the out-of-fold predictions of the five folds pooled. A 95% confidence interval (CI) comes from a cluster bootstrap that resamples whole groups [55, 56] with 1000 resamples, and paired comparisons use the same resampling for both variants with Holm's correction [57].",
    "noindent": false
   },
   {
@@ -3088,7 +3088,7 @@
   },
   {
    "t": "p",
-   "text": "To test whether adapting the encoder improves the result, low-rank adapters [38] were inserted into the query-key-value and output projections of every attention block of the encoder, as given in Equation 7.8.",
+   "text": "To test whether adapting the encoder improves the result, low-rank adapters [42] were inserted into the query-key-value and output projections of every attention block of the encoder, as given in Equation 7.8.",
    "noindent": false
   },
   {
@@ -3479,7 +3479,7 @@
   },
   {
    "t": "p",
-   "text": "Gradient-weighted class activation maps [54] were also computed and checked with the randomisation tests recommended in [42]. The maps of the frozen encoder were nearly uniform over the cell, and in the deletion test the removal of the pixels ranked most salient lowered the mean probability of the true class from 0.89 to 0.68, whereas the removal of random pixels lowered it to 0.22; a faithful map should give the opposite order. These maps were therefore not used.",
+   "text": "Gradient-weighted class activation maps [58] were also computed and checked with the randomisation tests recommended in [46]. The maps of the frozen encoder were nearly uniform over the cell, and in the deletion test the removal of the pixels ranked most salient lowered the mean probability of the true class from 0.89 to 0.68, whereas the removal of random pixels lowered it to 0.22; a faithful map should give the opposite order. These maps were therefore not used.",
    "noindent": false
   },
   {
@@ -3892,13 +3892,220 @@
    "noindent": false
   },
   {
+   "t": "sub",
+   "title": "First-iteration recurrent model (FBPTAT)",
+   "num": "7.3.10"
+  },
+  {
+   "t": "p",
+   "text": "The recurrent network of the project proposal was implemented as a first-iteration model, in order to report a result for it under the same protocol as the main model. It is not the main model of this work, which remains the attention-based classifier on frozen DinoBloom-S features. The network is an Elman recurrent network [35] with 32 hidden units. It reads the cells of one image as a sequence, ordered by decreasing area, and each step is a vector of 31 per-cell features of blocks 2 to 4 (shape, texture, APC, Laplacian of Gaussian, HDS edge, pure-IMF and IMF energies). The image is classified from the last hidden state. The gradient is the exact back-propagation-through-time gradient [36], and the weight update is the first-order truncation of the Caputo fractional derivative of order nu, w <- w - lr g - frac_lr g |w|^(1-nu) / Gamma(2-nu), where g is the gradient. For frac_lr equal to 0 it reduces to plain gradient descent, and for nu equal to 1 it equals gradient descent with the learning rate lr + frac_lr.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The update rule is a reconstruction. It was written from a third-party summary of the fractional back-propagation-through-time algorithm of [33] and from the standard truncation of the Caputo derivative, because the full text of the paper was not available. It implements the same idea but is not verified to be identical to the published algorithm, and the results below are results of this reconstruction and not of the published method. The method was also not checked against the original authors' reported experiments. In this document, the abbreviation FBPTAT follows the project proposal, and the code of the project calls the training method Fractional Back-Propagation Through Time (FBPTT).",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The model was trained on a CPU, with the same five contiguous folds and the embargo of 37 image numbers as the main model, with 3256 images in 90 groups. In each fold, the order nu in {0.9, 0.7, 0.5} was chosen by the validation macro-F1 only, and the test images were scored once. The training budget was short: 10 epochs with a batch size of 32, a learning rate of 0.05, a fractional learning rate of 0.05, one random seed, and a patience of 10 epochs, which equals the number of epochs, so that early stopping could not act. All candidates ran the full number of epochs, and the training loss of the FBPTT runs was still decreasing in the last epoch in all five folds, so the networks were not trained to convergence, and the numbers below are those of an under-trained first iteration. Two reference models were trained with the same folds: Back-Propagation Through Time (BPTT) without the fractional term and a logistic head on the image-mean features. The probabilities of the two recurrent models were temperature-scaled. The complete run, including the training of all candidates in the five folds, took 66 seconds of training on the CPU.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The pooled results are listed in Table 7.10, and the results of the folds in Table 7.11.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "fbptat",
+   "caption": "First-iteration recurrent model (FBPTT) against back-propagation through time (BPTT) and a logistic head on image-mean features, pooled over the five folds, with 95% cluster-bootstrap confidence intervals over groups.",
+   "header": [
+    "Model",
+    "Balanced accuracy",
+    "95% CI",
+    "Macro-F1",
+    "AUROC",
+    "Sensitivity",
+    "Specificity",
+    "ECE"
+   ],
+   "rows": [
+    [
+     "FBPTT (selected nu)",
+     "0.879",
+     "0.849 to 0.906",
+     "0.874",
+     "0.970",
+     "0.963",
+     "0.883",
+     "0.028"
+    ],
+    [
+     "BPTT (selected lr)",
+     "0.879",
+     "0.849 to 0.905",
+     "0.874",
+     "0.972",
+     "0.962",
+     "0.887",
+     "0.031"
+    ],
+    [
+     "Logistic, image-mean features",
+     "0.867",
+     "0.843 to 0.889",
+     "0.862",
+     "0.963",
+     "0.970",
+     "0.905",
+     "0.028"
+    ],
+    [
+     "Frozen DinoBloom-S with attention head (main model)",
+     "0.968",
+     "0.955 to 0.978",
+     "0.967",
+     "0.995",
+     "0.990",
+     "0.960",
+     "0.010"
+    ]
+   ],
+   "widths": [
+    3.4,
+    1.2,
+    1.6,
+    1.0,
+    1.0,
+    1.1,
+    1.1,
+    0.9
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "results_for_paper/fbptat/cv_summary.json",
+    "docs/results/cv_dinobloom_s_frozen_mil.json"
+   ],
+   "num": "7.10"
+  },
+  {
+   "t": "p",
+   "text": "The FBPTT network reaches a balanced accuracy of 0.879 (95% CI 0.849 to 0.906) and an area under the ROC curve of 0.970 (Table 7.10). This is 8.8 percentage points lower than the main model, and the interval of the FBPTT network (0.849 to 0.906) does not overlap the interval of the main model (0.955 to 0.978). The fractional step gave no measurable gain over ordinary back-propagation through time: the balanced accuracy is 0.879 for FBPTT and 0.879 for BPTT, and the paired difference is +0.000 (95% CI -0.006 to +0.007, p = 0.882). The logistic head on the image-mean features reaches 0.867 and is therefore only 1.3 percentage points below the recurrent networks, with a sensitivity of 0.970 against 0.963. The sequence structure and the fractional update therefore add little over a linear model of the mean features in this first iteration, and the differences between the three models were not tested for significance except for the pair FBPTT and BPTT.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "fbptat_folds",
+   "caption": "Per-fold results of the FBPTT network. The validation macro-F1 is that of the selected order nu, and the other values are those of the test stretch of the fold (temperature-scaled).",
+   "header": [
+    "Fold",
+    "Selected order",
+    "Validation macro-F1",
+    "Test balanced accuracy",
+    "Test macro-F1",
+    "Test AUROC",
+    "Test ECE"
+   ],
+   "rows": [
+    [
+     "0",
+     "nu=0.5",
+     "0.941",
+     "0.780",
+     "0.743",
+     "0.957",
+     "0.071"
+    ],
+    [
+     "1",
+     "nu=0.9",
+     "0.929",
+     "0.893",
+     "0.872",
+     "0.986",
+     "0.087"
+    ],
+    [
+     "2",
+     "nu=0.9",
+     "0.876",
+     "0.902",
+     "0.904",
+     "0.982",
+     "0.077"
+    ],
+    [
+     "3",
+     "nu=0.9",
+     "0.835",
+     "0.930",
+     "0.933",
+     "0.986",
+     "0.104"
+    ],
+    [
+     "4",
+     "nu=0.9",
+     "0.941",
+     "0.893",
+     "0.899",
+     "0.981",
+     "0.066"
+    ]
+   ],
+   "widths": [
+    1.0,
+    2.4,
+    2.4,
+    2.6,
+    2.0,
+    1.8,
+    1.6
+   ],
+   "align": [
+    "center",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "results_for_paper/fbptat/cv_summary.json"
+   ],
+   "num": "7.11"
+  },
+  {
+   "t": "p",
+   "text": "The variation between the folds is large. The balanced accuracy of the folds ranges from 0.780 to 0.930 with a standard deviation of 0.058 and fold 0 is the weak one: the recall of the Pre class is 0.347 there, since 84 of 193 Pre images were called Early, although its validation macro-F1 (0.941) was the highest of the folds. The validation macro-F1 of the selected configuration therefore did not predict the test result well. The order nu = 0.9 was selected in four folds and nu = 0.5 in fold 0; the validation macro-F1 of the three orders differs by at most 0.046 within a fold, so the selection of nu rests on small differences. The pooled recall per class is 0.883 (Benign), 0.872 (Early), 0.822 (Pre) and 0.940 (Pro). The Pre class is the hardest, with 94 images called Early and 53 called Pro out of 963, and 59 Early images are called Benign. The pooled calibration error after temperature scaling is 0.028, but the mean of the per-fold values is 0.081, so the calibration is not stable between folds.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "In summary, the first-iteration FBPTAT network is a working and reproducible baseline for the recurrent model of the proposal, and it is clearly below the main model in accuracy. Whether a longer training, more seeds, a wider range of nu, or the exact published update rule would change this was not tested. The folds, the features and the image set are those of the main model, but the preprocessing was run again for this experiment on a CPU, and the features are those of that run.",
+   "noindent": false
+  },
+  {
    "t": "sec",
    "title": "Implementation and measurement",
    "num": "7.4"
   },
   {
    "t": "p",
-   "text": "The classifier is implemented in Python with PyTorch [55] and the model library timm [56]; the optimiser is AdamW [57], which decouples the weight decay from the gradient update of Adam [58], and the audit and the logistic probes use scikit-learn [59]. The weights of DinoBloom-S are loaded from the openly released checkpoint [11]. Training with a frozen encoder runs on a CPU, because the embeddings of the cells are computed once: the five folds together took 33 minutes (7.8, 5.9, 5.5, 7.6, 6.0 minutes per fold). The low-rank adaptation ran on a GPU session of the Kaggle platform with mixed precision and took 52 minutes for the five folds. The software is covered by 189 automated tests, which passed with 0 failures; they include a test that an interrupted and resumed training of the frozen model is identical to an uninterrupted one.",
+   "text": "The classifier is implemented in Python with PyTorch [59] and the model library timm [60]; the optimiser is AdamW [61], which decouples the weight decay from the gradient update of Adam [62], and the audit and the logistic probes use scikit-learn [63]. The weights of DinoBloom-S are loaded from the openly released checkpoint [11]. Training with a frozen encoder runs on a CPU, because the embeddings of the cells are computed once: the five folds together took 33 minutes (7.8, 5.9, 5.5, 7.6, 6.0 minutes per fold). The low-rank adaptation ran on a GPU session of the Kaggle platform with mixed precision and took 52 minutes for the five folds. The software is covered by 189 automated tests, which passed with 0 failures; they include a test that an interrupted and resumed training of the frozen model is identical to an uninterrupted one.",
    "noindent": false
   },
   {
@@ -3918,7 +4125,7 @@
   },
   {
    "t": "p",
-   "text": "Table 7.10 places the measured results next to the classification approaches that are listed in the project proposal. The accuracies of the cited approaches are quoted from the proposal, their sources could not be identified, and their datasets and evaluation protocols are not known. They are therefore not comparable with the values of this work, which are balanced accuracies under a session-aware protocol with an embargo.",
+   "text": "Table 7.12 places the measured results next to the classification approaches that are listed in the project proposal. The accuracies of the cited approaches are quoted from the proposal, their sources could not be identified, and their datasets and evaluation protocols are not known. They are therefore not comparable with the values of this work, which are balanced accuracies under a session-aware protocol with an embargo.",
    "noindent": false
   },
   {
@@ -4005,11 +4212,11 @@
     "docs/results/cv_dinobloom_s_frozen_mil.json",
     "results_for_paper/g01_lora_dinobloom_s/cv_summary.json"
    ],
-   "num": "7.10"
+   "num": "7.12"
   },
   {
    "t": "p",
-   "text": "The classifier of this work is the best of the three configurations that were measured with the same folds and embargo. The hand-made features of blocks 2 to 4, which are the natural input of a feature-based classifier such as the proposed FBPTAT network, reach a balanced accuracy of 0.875, which is lower than that of the frozen encoder but far above the chance level of 0.25. Studies on public leukemia datasets frequently report evaluation on random image-level splits (the literature was not audited systematically), and the protocol of this work differs, so its numbers should not be ranked against theirs. The evaluation of this chapter has five limits. There are no patient identifiers, and the groups are a proxy. All classes appear to come from different sessions, so classification cannot be separated from the identification of the session. There is one dataset and no external test set. The pretraining collection of DinoBloom may include related data, which could not be verified. The calibration was fitted and tested on the same dataset.",
+   "text": "The classifier of this work is the best of the three configurations that were measured with the same folds and embargo. The hand-made features of blocks 2 to 4, which are the natural input of a feature-based classifier such as the proposed FBPTAT network, reach a balanced accuracy of 0.875 with a logistic head, which is lower than that of the frozen encoder but far above the chance level of 0.25. The first-iteration FBPTAT network of this chapter, which reads the same hand-made features cell by cell, reaches a balanced accuracy of 0.879, which is also lower than that of the frozen encoder. Studies on public leukemia datasets frequently report evaluation on random image-level splits (the literature was not audited systematically), and the protocol of this work differs, so its numbers should not be ranked against theirs. The evaluation of this chapter has five limits. There are no patient identifiers, and the groups are a proxy. All classes appear to come from different sessions, so classification cannot be separated from the identification of the session. There is one dataset and no external test set. The pretraining collection of DinoBloom may include related data, which could not be verified. The calibration was fitted and tested on the same dataset.",
    "noindent": false
   },
   {
@@ -4060,7 +4267,7 @@
   },
   {
    "t": "p",
-   "text": "The results are an in-dataset measurement on one public dataset in which patient identifiers are absent and the classes appear to come from different sessions, and no external data were tested. The system is a research prototype that can support the screening of smears, and it is not a diagnostic device. The recurrent network trained with fractional-order back-propagation that was named in the project proposal was not implemented, and no result is claimed for it.",
+   "text": "The results are an in-dataset measurement on one public dataset in which patient identifiers are absent and the classes appear to come from different sessions, and no external data were tested. The system is a research prototype that can support the screening of smears, and it is not a diagnostic device. The recurrent network trained with fractional-order back-propagation that was named in the project proposal was implemented as a first-iteration model on a CPU. It reached a balanced accuracy of 0.879 (95% confidence interval 0.849 to 0.906) with a short training budget, it did not improve on ordinary back-propagation through time, and its update rule is a reconstruction that was not verified against the published algorithm. The attention-based classifier remains the main model.",
    "noindent": false
   },
   {
@@ -4075,7 +4282,7 @@
   },
   {
    "t": "p",
-   "text": "The per-cell features of the edge detection, the structure detection and the mode decomposition are a natural input for sequence and recurrent classifiers. A recurrent network trained with fractional-order gradient descent, as named in the project proposal [CITATION NEEDED], could be trained on these features and compared with the attention-based classifier under the same session-aware protocol.",
+   "text": "The per-cell features of the edge detection, the structure detection and the mode decomposition are a natural input for sequence and recurrent classifiers. A first-iteration recurrent network trained with fractional-order gradient descent [33] was trained on these features in this work and reached a lower accuracy than the attention-based classifier. A longer training with more seeds and a wider range of orders, and an implementation of the update rule that is verified against the published algorithm, would show whether this gap is a property of the method or of the short first iteration.",
    "noindent": false
   },
   {
@@ -5592,8 +5799,16 @@
    "Fast Bidimensional Empirical Mode Decomposition"
   ],
   [
+   "BPTT",
+   "Back-Propagation Through Time"
+  ],
+  [
    "FBPTAT",
    "Fractional Back-Propagation Through Adaptive Time"
+  ],
+  [
+   "FBPTT",
+   "Fractional Back-Propagation Through Time"
   ],
   [
    "GLCM",
@@ -5811,136 +6026,156 @@
   },
   {
    "n": 33,
+   "key": "khan2018",
+   "text": "S. Khan, J. Ahmad, I. Naseem, M. Moinuddin, “A novel fractional gradient-based learning algorithm for recurrent neural networks,” Circuits Syst Signal Process 37(2):593-612. doi:10.1007/s00034-017-0572-z, 2018."
+  },
+  {
+   "n": 34,
+   "key": "peng2005",
+   "text": "H. Peng, F. Long, C. Ding, “Feature selection based on mutual information criteria of max-dependency, max-relevance, and min-redundancy,” IEEE Trans Pattern Anal Mach Intell 27(8):1226-1238. doi:10.1109/TPAMI.2005.159, 2005."
+  },
+  {
+   "n": 35,
+   "key": "elman1990",
+   "text": "J. L. Elman, “Finding structure in time,” Cogn Sci 14(2):179-211. doi:10.1207/s15516709cog1402_1, 1990."
+  },
+  {
+   "n": 36,
+   "key": "werbos1990",
+   "text": "P. J. Werbos, “Backpropagation through time: what it does and how to do it,” Proc IEEE 78(10):1550-1560. doi:10.1109/5.58337, 1990."
+  },
+  {
+   "n": 37,
    "key": "pan2010",
    "text": "S. J. Pan, Q. Yang, “A survey on transfer learning,” IEEE Trans Knowl Data Eng, vol. 22, no. 10, pp. 1345-1359, 2010."
   },
   {
-   "n": 34,
+   "n": 38,
    "key": "kornblith2019",
    "text": "S. Kornblith, J. Shlens, Q. V. Le, “Do better ImageNet models transfer better? In: Proc IEEE Conf Comput Vis Pattern Recognit,” pp. 2661-2671, 2019."
   },
   {
-   "n": 35,
+   "n": 39,
    "key": "vaswani2017",
    "text": "A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin, “Attention is all you need,” Adv Neural Inf Process Syst, vol. 30, pp. 5998-6008, 2017."
   },
   {
-   "n": 36,
+   "n": 40,
    "key": "caron2021",
    "text": "M. Caron, H. Touvron, I. Misra, H. Jegou, J. Mairal, P. Bojanowski, A. Joulin, “Emerging properties in self-supervised vision transformers,” in Proc IEEE/CVF Int Conf Comput Vis, pp. 9630-9640, 2021."
   },
   {
-   "n": 37,
+   "n": 41,
    "key": "ilse2018",
    "text": "M. Ilse, J. M. Tomczak, M. Welling, “Attention-based deep multiple instance learning,” Proc Mach Learn Res, vol. 80, pp. 2127-2136, 2018."
   },
   {
-   "n": 38,
+   "n": 42,
    "key": "hu2022",
    "text": "E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, W. Chen, “LoRA: low-rank adaptation of large language models,” in Int Conf Learn Represent, 2022."
   },
   {
-   "n": 39,
+   "n": 43,
    "key": "roberts2021",
    "text": "M. Roberts, D. Driggs, M. Thorpe, J. Gilbey, M. Yeung, S. Ursprung, A. I. Aviles-Rivero, C. Etmann, C. McCague, L. Beer, others, “Common pitfalls and recommendations for using machine learning to detect and prognosticate for COVID-19 using chest radiographs and CT scans,” Nat Mach Intell, vol. 3, pp. 199-217, 2021."
   },
   {
-   "n": 40,
+   "n": 44,
    "key": "geirhos2020",
    "text": "R. Geirhos, J. H. Jacobsen, C. Michaelis, R. Zemel, W. Brendel, M. Bethge, F. A. Wichmann, “Shortcut learning in deep neural networks,” Nat Mach Intell, vol. 2, pp. 665-673, 2020."
   },
   {
-   "n": 41,
+   "n": 45,
    "key": "degrave2021",
    "text": "A. J. DeGrave, J. D. Janizek, S. I. Lee, “AI for radiographic COVID-19 detection selects shortcuts over signal,” Nat Mach Intell, vol. 3, pp. 610-619, 2021."
   },
   {
-   "n": 42,
+   "n": 46,
    "key": "adebayo2018",
    "text": "J. Adebayo, J. Gilmer, M. Muelly, I. Goodfellow, M. Hardt, B. Kim, “Sanity checks for saliency maps,” Adv Neural Inf Process Syst, vol. 31, pp. 9505-9515, 2018."
   },
   {
-   "n": 43,
+   "n": 47,
    "key": "roberts2017",
    "text": "D. R. Roberts, V. Bahn, S. Ciuti, M. S. Boyce, J. Elith, G. Guillera-Arroita, S. Hauenstein, J. J. Lahoz-Monfort, B. Schroder, W. Thuiller, D. I. Warton, B. A. Wintle, F. Hartig, C. F. Dormann, “Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,” Ecography, vol. 40, no. 8, pp. 913-929, 2017."
   },
   {
-   "n": 44,
+   "n": 48,
    "key": "kohavi1995",
    "text": "R. Kohavi, “A study of cross-validation and bootstrap for accuracy estimation and model selection,” in Proc 14th Int Joint Conf Artif Intell, pp. 1137-1143, 1995."
   },
   {
-   "n": 45,
+   "n": 49,
    "key": "nadeau2003",
    "text": "C. Nadeau, Y. Bengio, “Inference for the generalization error,” Mach Learn, vol. 52, no. 3, pp. 239-281, 2003."
   },
   {
-   "n": 46,
+   "n": 50,
    "key": "albzour2026",
    "text": "N. Albzour, “A leakage-aware comparative benchmark of machine learning, deep learning, and transformer models for reliable leukemia detection,” arXiv:2606.24944 (preprint), 2026."
   },
   {
-   "n": 47,
+   "n": 51,
    "key": "sokolova2009",
    "text": "M. Sokolova, G. Lapalme, “A systematic analysis of performance measures for classification tasks,” Inf Process Manag, vol. 45, no. 4, pp. 427-437, 2009."
   },
   {
-   "n": 48,
+   "n": 52,
    "key": "bradski2000",
    "text": "G. Bradski, “The OpenCV library,” Dr Dobbs J Softw Tools, vol. 25, no. 11, pp. 120-125, 2000."
   },
   {
-   "n": 49,
+   "n": 53,
    "key": "vanderwalt2014",
    "text": "S. van der Walt, J. L. Schonberger, J. Nunez-Iglesias, F. Boulogne, J. D. Warner, N. Yager, E. Gouillart, T. Yu, the scikit-image contributors, “scikit-image: image processing in Python,” PeerJ, vol. 2, pp. e453, 2014."
   },
   {
-   "n": 50,
+   "n": 54,
    "key": "guo2017",
    "text": "C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger, “On calibration of modern neural networks,” Proc Mach Learn Res, vol. 70, pp. 1321-1330, 2017."
   },
   {
-   "n": 51,
+   "n": 55,
    "key": "efron1979",
    "text": "B. Efron, “Bootstrap methods: another look at the jackknife,” Ann Stat, vol. 7, no. 1, pp. 1-26, 1979."
   },
   {
-   "n": 52,
+   "n": 56,
    "key": "field2007",
    "text": "C. A. Field, A. H. Welsh, “Bootstrapping clustered data,” J R Stat Soc Ser B, vol. 69, no. 3, pp. 369-390, 2007."
   },
   {
-   "n": 53,
+   "n": 57,
    "key": "holm1979",
    "text": "S. Holm, “A simple sequentially rejective multiple test procedure,” Scand J Stat, vol. 6, no. 2, pp. 65-70, 1979."
   },
   {
-   "n": 54,
+   "n": 58,
    "key": "selvaraju2017",
    "text": "R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, D. Batra, “Grad-CAM: visual explanations from deep networks via gradient-based localization,” in Proc IEEE Int Conf Comput Vis, pp. 618-626, 2017."
   },
   {
-   "n": 55,
+   "n": 59,
    "key": "paszke2019",
    "text": "A. Paszke, S. Gross, F. Massa, A. Lerer, J. Bradbury, G. Chanan, T. Killeen, Z. Lin, N. Gimelshein, L. Antiga, A. Desmaison, A. Kopf, E. Yang, Z. DeVito, M. Raison, A. Tejani, S. Chilamkurthy, B. Steiner, L. Fang, J. Bai, S. Chintala, “PyTorch: an imperative style, high-performance deep learning library,” Adv Neural Inf Process Syst, vol. 32, pp. 8024-8035, 2019."
   },
   {
-   "n": 56,
+   "n": 60,
    "key": "wightman2019",
    "text": "R. Wightman, “PyTorch image models,” GitHub repository, https://github.com/huggingface/pytorch-image-models, 2019."
   },
   {
-   "n": 57,
+   "n": 61,
    "key": "loshchilov2019",
    "text": "I. Loshchilov, F. Hutter, “Decoupled weight decay regularization,” in Int Conf Learn Represent, 2019."
   },
   {
-   "n": 58,
+   "n": 62,
    "key": "kingma2015",
    "text": "D. P. Kingma, J. Ba, “Adam: a method for stochastic optimization,” in Int Conf Learn Represent, 2015."
   },
   {
-   "n": 59,
+   "n": 63,
    "key": "pedregosa2011",
    "text": "F. Pedregosa, G. Varoquaux, A. Gramfort, V. Michel, B. Thirion, O. Grisel, M. Blondel, P. Prettenhofer, R. Weiss, V. Dubourg, J. Vanderplas, A. Passos, D. Cournapeau, M. Brucher, M. Perrot, E. Duchesnay, “Scikit-learn: machine learning in Python,” J Mach Learn Res, vol. 12, pp. 2825-2830, 2011."
   }
@@ -6007,7 +6242,9 @@
    "purge": "7.7",
    "gap": "7.8",
    "ft": "7.9",
-   "cmp": "7.10",
+   "fbptat": "7.10",
+   "fbptat_folds": "7.11",
+   "cmp": "7.12",
    "cfg": "A.1",
    "audit_full": "B.1",
    "wrong": "C.1"

@@ -61,8 +61,9 @@ def ch2(d):
           [["Artificial neural network", "95.2%", CN], ["K-means and fuzzy c-means clustering", "96% to 98%", CN], ["k-nearest neighbours", "95.87%", CN],
            ["Deep neural network", "98.21%", CN], ["Convolutional network with data augmentation (VGG16, VGG19, Xception)", "92.48%", CN], ["Denoising auto-encoder network", "95%", CN]],
           widths=[5.6, 2, 2], align=["left", "center", "center"])
-    d.p(f"The proposal further names a recurrent network trained with fractional-order back-propagation through time as the classifier, which builds on a fractional-order back-propagation method for neural networks {CN}, "
-        f"and a maximum-relevance minimum-redundancy criterion for feature selection {CN}.")
+    d.p(f"The proposal further names a recurrent network trained with fractional-order back-propagation through time as the classifier, for which a fractional gradient-based learning algorithm for recurrent networks was proposed in [@khan2018], "
+        "and a maximum-relevance minimum-redundancy criterion for feature selection, which was proposed in [@peng2005]. Recurrent networks of the Elman type [@elman1990] are trained by back-propagation through time [@werbos1990], "
+        "and the fractional variant replaces the gradient step by a fractional-order step. Chapter 7 reports a first-iteration model of this kind. The maximum-relevance minimum-redundancy selection was not implemented.")
     d.sub("Transfer learning and foundation models")
     d.p("In [@pan2010], transfer learning was surveyed, and in [@kornblith2019], it was shown that the transfer of features depends on the architecture and the source data. In [@vaswani2017], the attention mechanism that underlies "
         "transformers was introduced, and in [@dosovitskiy2021], it was applied to image patches. In [@caron2021], self-supervised training of vision transformers was shown to produce features with useful emergent properties, and "
