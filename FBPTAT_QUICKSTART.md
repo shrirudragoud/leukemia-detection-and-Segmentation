@@ -18,5 +18,8 @@ Outputs in `results_for_paper/fbptat/`: `cv_summary.json` / `cv_summary.md` (FBP
 ## Option B: Kaggle notebook (CPU)
 New notebook, add the dataset `mehradaria/leukemia`, turn Internet on, paste `scripts/kaggle/fbptat_cpu/run.py`, run. It writes only small files to `/kaggle/working/results/fbptat`.
 
+## Short training budget
+Add `--quick` (or set `FBPTAT_QUICK=1` in the Kaggle script): 15 epochs, patience 5, one fractional order (nu = 0.7). About 3 minutes of training in total; the preprocessing (about 15 minutes) is the same. Whatever budget is used must be stated next to the results.
+
 ## Hyper-parameters
 `--hidden 32 --epochs 60 --lr 0.05 --frac-lr 0.05 --nus 0.9 0.7 0.5 --patience 10 --seeds 0`. Within each fold, the configuration of each family is chosen by validation macro-F1 only; test images are scored once.

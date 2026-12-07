@@ -91,6 +91,8 @@ def _cmd_cv(args) -> int:
 
 def _cmd_fbptat(args) -> int:
     from .fbptat_cv import run_fbptat_cv
+    if args.quick:                                   # short budget: 15 epochs, patience 5, one fractional order
+        args.epochs, args.patience, args.nus = min(args.epochs, 15), 5, [0.7]
     s = run_fbptat_cv(args.run_dir, args.out, hidden=args.hidden, epochs=args.epochs, batch=args.batch, lr=args.lr,
                       frac_lr=args.frac_lr, nus=tuple(args.nus), patience=args.patience, seeds=tuple(args.seeds),
                       n_boot=args.boot, folds=args.folds)
@@ -151,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
     fb.add_argument("--seeds", type=int, nargs="+", default=[0])
     fb.add_argument("--boot", type=int, default=1000)
     fb.add_argument("--folds", type=int, nargs="*", help="subset of folds (default: all)")
+    fb.add_argument("--quick", action="store_true", help="short training budget (about 3 minutes of training in total)")
     fb.set_defaults(func=_cmd_fbptat)
 
     pf = sub.add_parser("preflight", help="check environment/files and time a training step")

@@ -43,7 +43,8 @@ sh("nproc && python --version && python -c \"import torch; print('torch', torch.
 sh("pip install -q -e . scikit-learn")
 sh(f"leukemia-pp run --input '{raw}' --output /tmp/full_run_all --config configs/full_all_representations.json --workers 4")
 sh("python -c \"import json; s=json.load(open('/tmp/full_run_all/run_summary.json')); print(s); assert s['n_ok']==3256 and s['n_failed']==0\"")
-sh("leukemia-ml fbptat --run-dir /tmp/full_run_all --out /kaggle/working/results/fbptat --boot 1000")
+quick = " --quick" if os.environ.get("FBPTAT_QUICK") else ""          # set FBPTAT_QUICK=1 for the short training budget
+sh("leukemia-ml fbptat --run-dir /tmp/full_run_all --out /kaggle/working/results/fbptat --boot 1000" + quick)
 for f in ("run_summary.json", "config.json", "manifest.csv"):
     shutil.copy2(f"/tmp/full_run_all/{f}", f"/kaggle/working/results/fbptat/pp_{f}")
 sh("ls -la /kaggle/working/results/fbptat && du -sh /kaggle/working/results")
