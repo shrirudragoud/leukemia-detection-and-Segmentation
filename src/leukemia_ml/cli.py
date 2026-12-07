@@ -1,4 +1,4 @@
-"""leukemia-ml: crops | embed | probe | train | cv | ablate | preflight | bundle"""
+"""leukemia-ml: crops | embed | probe | train | cv | fbptat | ablate | preflight | bundle"""
 from __future__ import annotations
 
 import argparse
@@ -89,6 +89,15 @@ def _cmd_cv(args) -> int:
     return 0 if s["pooled"]["n"] else 3
 
 
+def _cmd_fbptat(args) -> int:
+    from .fbptat_cv import run_fbptat_cv
+    s = run_fbptat_cv(args.run_dir, args.out, hidden=args.hidden, epochs=args.epochs, batch=args.batch, lr=args.lr,
+                      frac_lr=args.frac_lr, nus=tuple(args.nus), patience=args.patience, seeds=tuple(args.seeds),
+                      n_boot=args.boot, folds=args.folds)
+    print((Path(args.out) / "cv_summary.md").read_text(encoding="utf-8"))
+    return 0 if s["pooled"]["n"] else 3
+
+
 def _cmd_preflight(args) -> int:
     from .preflight import preflight
     info = preflight(_cfg(args), steps=args.steps)
@@ -128,6 +137,21 @@ def main(argv: list[str] | None = None) -> int:
     cv.add_argument("--folds", type=int, nargs="*", help="subset of folds (default: all)")
     cv.add_argument("--boot", type=int, default=1000)
     cv.set_defaults(func=_cmd_cv)
+
+    fb = sub.add_parser("fbptat", help="FBPTAT classifier (recurrent net, fractional BPTT) vs BPTT vs logistic, session-aware CV on CPU")
+    fb.add_argument("--run-dir", type=Path, default=Path("data/full_run_all"), help="leukemia-pp run with HDS and BEEMD enabled")
+    fb.add_argument("--out", type=Path, default=Path("results_for_paper/fbptat"))
+    fb.add_argument("--hidden", type=int, default=32)
+    fb.add_argument("--epochs", type=int, default=60)
+    fb.add_argument("--batch", type=int, default=32)
+    fb.add_argument("--lr", type=float, default=0.05)
+    fb.add_argument("--frac-lr", type=float, default=0.05, dest="frac_lr")
+    fb.add_argument("--nus", type=float, nargs="+", default=[0.9, 0.7, 0.5])
+    fb.add_argument("--patience", type=int, default=10)
+    fb.add_argument("--seeds", type=int, nargs="+", default=[0])
+    fb.add_argument("--boot", type=int, default=1000)
+    fb.add_argument("--folds", type=int, nargs="*", help="subset of folds (default: all)")
+    fb.set_defaults(func=_cmd_fbptat)
 
     pf = sub.add_parser("preflight", help="check environment/files and time a training step")
     pf.add_argument("--config", type=Path)
