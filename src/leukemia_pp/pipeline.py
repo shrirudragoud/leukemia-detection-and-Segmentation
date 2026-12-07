@@ -268,7 +268,7 @@ def run(input_dir: Path, output_dir: Path, cfg: PipelineConfig | None = None,
         _init_worker(cfg, reference, output_dir)
         results = [_process_sample(j) for j in jobs]
     else:
-        with mp.Pool(n_workers, initializer=_init_worker,
+        with mp.get_context("spawn").Pool(n_workers, initializer=_init_worker,
                      initargs=(cfg, reference, output_dir)) as pool:
             results = list(pool.imap_unordered(_process_sample, jobs, chunksize=4))
 
