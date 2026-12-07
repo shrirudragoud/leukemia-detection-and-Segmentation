@@ -1,6 +1,6 @@
 # Open items for the thesis document
 
-Document: `thesis/Leukemia_Detection_Thesis.docx` (and `.pdf`), 93 pages, built by `python thesis/build_thesis.py` then `python thesis/paginate.py`.
+Document: `thesis/Leukemia_Detection_Thesis.docx` (and `.pdf`), 96 pages, built by `python thesis/build_thesis.py` then `python thesis/paginate.py`.
 
 ## 1. Missing data (placeholders in square brackets)
 - Author name, degree, institution, department, month and year (title page); city, date and name (declaration); research guide's name, city and date (certificate; signatures left blank as instructed); names in the acknowledgements; list of publications.

@@ -1,8 +1,11 @@
 """Chapter 7: attention-based classification of frozen foundation-model features and session-aware detection (blocks 5 and 6)."""
 from core import CITATION_NEEDED as CN, chapter
+import json
 import math
 
-from data import ABL, CELLS, CL, CURVE, CV, CVCFG, DS, EMB, FB, FOLD, G01, G01CFG, LEAK, TEST, XAI, ci, f1, f2, f3, pct
+import numpy as np
+
+from data import load, ABL, CELLS, CL, CURVE, CV, CVCFG, DS, EMB, FB, FOLD, G01, G01CFG, LEAK, TEST, XAI, ci, f1, f2, f3, pct
 
 FIG = "paper/figures/"
 THS = "thesis/figures/"
@@ -286,6 +289,41 @@ def ch7(d):
         f"The pooled recall per class is {fb['per_class_recall'][0]:.3f} (Benign), {fb['per_class_recall'][1]:.3f} (Early), {fb['per_class_recall'][2]:.3f} (Pre) and {fb['per_class_recall'][3]:.3f} (Pro). "
         f"The Pre class is the hardest, with {fcm[2][1]} images called Early and {fcm[2][3]} called Pro out of {sum(fcm[2])}, and {fcm[1][0]} Early images are called Benign. "
         f"The pooled calibration error after temperature scaling is {f3(fb['ece'])}, but the mean of the per-fold values is {f3(FB['per_fold_mean']['ece'])}, so the calibration is not stable between folds.")
+    CMP = load("results_for_paper/fbptat/compare.json")
+    co_, cn_, pp_ = CMP["old"], CMP["new"], CMP["paired"]
+    d.sec("Comparison of the first iteration with the main model")
+    d.p(f"The two models were scored on the same {CMP['n']} images in the same five folds, so that they can be compared image by image. All quantities in this section were recomputed from the stored out-of-fold predictions of both models (the expected calibration error uses 15 equal-width bins here, so it can differ slightly from the values in Table {{T:fbptat}}). "
+        f"The comparison covers the accuracy, the stability, the calibration and the kind of errors, which are quality aspects in addition to the numbers. The results are listed in Table {{T:fbptat_vs_main}} and shown in Figures {{F:fb_cm}}, {{F:fb_roc}} and {{F:fb_curves}}.")
+    d.tab("fbptat_vs_main", "First-iteration FBPTT network against the main attention model on the same images and folds.",
+          ["Quantity", "FBPTT (first iteration)", "Attention model (main)"],
+          [["Balanced accuracy", f3(co_["balanced_accuracy"]), f3(cn_["balanced_accuracy"])],
+           ["Macro-F1", f3(co_["macro_f1"]), f3(cn_["macro_f1"])],
+           ["AUROC (one-vs-rest)", f3(co_["auroc_ovr"]), f3(cn_["auroc_ovr"])],
+           ["Recall Benign / Early / Pre / Pro", " / ".join(f3(v) for v in co_["recall"]), " / ".join(f3(v) for v in cn_["recall"])],
+           ["Balanced accuracy of the worst fold", f3(min(co_["fold_ba"])), f3(min(cn_["fold_ba"]))],
+           ["Standard deviation over the folds", f3(float(np.std(co_["fold_ba"], ddof=1))), f3(float(np.std(cn_["fold_ba"], ddof=1)))],
+           ["Negative log-likelihood", f3(co_["nll"]), f3(cn_["nll"])],
+           ["Expected calibration error", f3(co_["ece"]), f3(cn_["ece"])],
+           ["Misclassified images", str(co_["n_wrong"]), str(cn_["n_wrong"])],
+           ["Mean confidence of the wrong predictions", f3(co_["mean_conf_wrong"]), f3(cn_["mean_conf_wrong"])]],
+          widths=[5.4, 3.6, 3.6], align=["left", "center", "center"], src=["results_for_paper/fbptat/compare.json", "scripts/make_fbptat_compare.py"])
+    pb, pf = pp_["balanced_accuracy"], pp_["macro_f1"]
+    d.p(f"In accuracy the main model is better. The paired difference of the balanced accuracy is {pb['diff']:+.3f} (95% cluster-bootstrap CI {pb['lo']:+.3f} to {pb['hi']:+.3f}) and that of the macro-F1 is {pf['diff']:+.3f} (CI {pf['lo']:+.3f} to {pf['hi']:+.3f}), so the difference is not a matter of chance within this data. "
+        f"Of the {CMP['n']} images, {pp_['only_new_correct']} were classified correctly only by the main model, {pp_['only_old_correct']} only by the first-iteration network, and {pp_['both_wrong']} by neither (Figure {{F:fb_cm}}).")
+    d.fig("fb_cm", RES + "FB-CM.png", "Pooled out-of-fold confusion matrices on the same images: (a) first-iteration FBPTT network, (b) main attention model. Counts and row percentages.", 14.0,
+          src=["results_for_paper/fbptat/fold0_predictions.csv (folds 0 to 4)", "docs/results/cv_run/fold0/predictions.csv (folds 0 to 4)", "scripts/make_fbptat_compare.py"])
+    d.fig("fb_roc", RES + "FB-ROC-RECALL-CAL.png", "(a) One-vs-rest ROC curves per class, (b) recall per class and (c) reliability of the confidence, for the first-iteration network and the main model.", 15.0,
+          src=["results_for_paper/fbptat/*_predictions.csv", "docs/results/cv_run/*/predictions.csv", "scripts/make_fbptat_compare.py"])
+    d.fig("fb_curves", RES + "FB-CURVES.png", "Training of the first-iteration network in the five folds: (a) training loss and (b) validation macro-F1 of FBPTT (solid) and BPTT (dashed), and (c) balanced accuracy of each fold against the main model.", 15.0,
+          src=["results_for_paper/fbptat/fold*_train_log_*.jsonl", "scripts/make_fbptat_compare.py"])
+    gain = [cn_["recall"][i] - co_["recall"][i] for i in range(4)]
+    d.p(f"The gain is largest where the first iteration was weakest. The recall of the Pre class rises from {co_['recall'][2]:.3f} to {cn_['recall'][2]:.3f} ({100 * gain[2]:+.1f} percentage points) and that of the Early class from {co_['recall'][1]:.3f} to {cn_['recall'][1]:.3f} ({100 * gain[1]:+.1f}), whereas the Pro class, which the first iteration already recognised best, gains only {100 * gain[3]:.1f} points (Figure {{F:fb_roc}}b). "
+        f"In stability, the worst fold of the first iteration reaches {f3(min(co_['fold_ba']))} against {f3(min(cn_['fold_ba']))} for the main model, and the spread over the folds is {f3(float(np.std(co_['fold_ba'], ddof=1)))} against {f3(float(np.std(cn_['fold_ba'], ddof=1)))} (Figure {{F:fb_curves}}c).")
+    d.p(f"Three observations qualify the numbers. First, the calibration of both models is acceptable after temperature scaling (expected calibration error {f3(co_['ece'])} and {f3(cn_['ece'])}), and the main model has a lower negative log-likelihood ({f3(cn_['nll'])} against {f3(co_['nll'])}), but the reliability curves of both are irregular in the middle range of confidence (Figure {{F:fb_roc}}c), where few images fall. "
+        f"Second, the errors that remain in the main model are not less confident than those of the first iteration: the mean confidence of the wrong predictions is {f3(cn_['mean_conf_wrong'])} for the main model and {f3(co_['mean_conf_wrong'])} for the first iteration, so a high confidence is not a safe sign of a correct result for either model, and this is a reason to keep a clinician in the decision. "
+        f"Third, the first iteration was trained for ten epochs with a loss that was still falling (Figure {{F:fb_curves}}a), and the order nu was chosen from only three values with one seed and an update rule that is a reconstruction, so the size of the gap partly reflects the short budget and not only the method; the paired comparison of FBPTT and BPTT shows, however, that the fractional step itself did not change the result.")
+    d.p("In design, the main model also differs in properties that are not numbers. It reads the cell embeddings of a frozen encoder that was pre-trained on blood-cell images and trains only a small head, whereas the first iteration is trained from the hand-crafted features of the preceding blocks. "
+        "The main model returns an attention weight for each cell, so that the cells that carried the decision can be inspected, and the first iteration returns a class probability only. Whether the attention weights agree with what a haematologist would mark was not tested and is not claimed.")
     d.p("In summary, the first-iteration FBPTAT network is a working and reproducible baseline for the recurrent model of the proposal, and it is clearly below the main model in accuracy. "
         "Whether a longer training, more seeds, a wider range of nu, or the exact published update rule would change this was not tested. The folds, the features and the image set are those of the main model, but the preprocessing was run again for this experiment on a CPU, and the features are those of that run.")
 

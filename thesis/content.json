@@ -4094,6 +4094,152 @@
    "noindent": false
   },
   {
+   "t": "sec",
+   "title": "Comparison of the first iteration with the main model",
+   "num": "7.4"
+  },
+  {
+   "t": "p",
+   "text": "The two models were scored on the same 3256 images in the same five folds, so that they can be compared image by image. All quantities in this section were recomputed from the stored out-of-fold predictions of both models (the expected calibration error uses 15 equal-width bins here, so it can differ slightly from the values in Table 7.10). The comparison covers the accuracy, the stability, the calibration and the kind of errors, which are quality aspects in addition to the numbers. The results are listed in Table 7.12 and shown in Figures 7.13, 7.14 and 7.15.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "fbptat_vs_main",
+   "caption": "First-iteration FBPTT network against the main attention model on the same images and folds.",
+   "header": [
+    "Quantity",
+    "FBPTT (first iteration)",
+    "Attention model (main)"
+   ],
+   "rows": [
+    [
+     "Balanced accuracy",
+     "0.879",
+     "0.968"
+    ],
+    [
+     "Macro-F1",
+     "0.874",
+     "0.967"
+    ],
+    [
+     "AUROC (one-vs-rest)",
+     "0.970",
+     "0.995"
+    ],
+    [
+     "Recall Benign / Early / Pre / Pro",
+     "0.883 / 0.872 / 0.822 / 0.940",
+     "0.960 / 0.973 / 0.957 / 0.980"
+    ],
+    [
+     "Balanced accuracy of the worst fold",
+     "0.780",
+     "0.943"
+    ],
+    [
+     "Standard deviation over the folds",
+     "0.058",
+     "0.019"
+    ],
+    [
+     "Negative log-likelihood",
+     "0.420",
+     "0.168"
+    ],
+    [
+     "Expected calibration error",
+     "0.028",
+     "0.010"
+    ],
+    [
+     "Misclassified images",
+     "404",
+     "104"
+    ],
+    [
+     "Mean confidence of the wrong predictions",
+     "0.726",
+     "0.774"
+    ]
+   ],
+   "widths": [
+    5.4,
+    3.6,
+    3.6
+   ],
+   "align": [
+    "left",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "results_for_paper/fbptat/compare.json",
+    "scripts/make_fbptat_compare.py"
+   ],
+   "num": "7.12"
+  },
+  {
+   "t": "p",
+   "text": "In accuracy the main model is better. The paired difference of the balanced accuracy is +0.088 (95% cluster-bootstrap CI +0.065 to +0.115) and that of the macro-F1 is +0.092 (CI +0.070 to +0.123), so the difference is not a matter of chance within this data. Of the 3256 images, 359 were classified correctly only by the main model, 59 only by the first-iteration network, and 45 by neither (Figure 7.13).",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "fb_cm",
+   "path": "results_for_paper/figs/FB-CM.png",
+   "caption": "Pooled out-of-fold confusion matrices on the same images: (a) first-iteration FBPTT network, (b) main attention model. Counts and row percentages.",
+   "width_cm": 14.0,
+   "src": [
+    "results_for_paper/fbptat/fold0_predictions.csv (folds 0 to 4)",
+    "docs/results/cv_run/fold0/predictions.csv (folds 0 to 4)",
+    "scripts/make_fbptat_compare.py"
+   ],
+   "num": "7.13"
+  },
+  {
+   "t": "fig",
+   "key": "fb_roc",
+   "path": "results_for_paper/figs/FB-ROC-RECALL-CAL.png",
+   "caption": "(a) One-vs-rest ROC curves per class, (b) recall per class and (c) reliability of the confidence, for the first-iteration network and the main model.",
+   "width_cm": 15.0,
+   "src": [
+    "results_for_paper/fbptat/*_predictions.csv",
+    "docs/results/cv_run/*/predictions.csv",
+    "scripts/make_fbptat_compare.py"
+   ],
+   "num": "7.14"
+  },
+  {
+   "t": "fig",
+   "key": "fb_curves",
+   "path": "results_for_paper/figs/FB-CURVES.png",
+   "caption": "Training of the first-iteration network in the five folds: (a) training loss and (b) validation macro-F1 of FBPTT (solid) and BPTT (dashed), and (c) balanced accuracy of each fold against the main model.",
+   "width_cm": 15.0,
+   "src": [
+    "results_for_paper/fbptat/fold*_train_log_*.jsonl",
+    "scripts/make_fbptat_compare.py"
+   ],
+   "num": "7.15"
+  },
+  {
+   "t": "p",
+   "text": "The gain is largest where the first iteration was weakest. The recall of the Pre class rises from 0.822 to 0.957 (+13.5 percentage points) and that of the Early class from 0.872 to 0.973 (+10.1), whereas the Pro class, which the first iteration already recognised best, gains only 4.0 points (Figure 7.14b). In stability, the worst fold of the first iteration reaches 0.780 against 0.943 for the main model, and the spread over the folds is 0.058 against 0.019 (Figure 7.15c).",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "Three observations qualify the numbers. First, the calibration of both models is acceptable after temperature scaling (expected calibration error 0.028 and 0.010), and the main model has a lower negative log-likelihood (0.168 against 0.420), but the reliability curves of both are irregular in the middle range of confidence (Figure 7.14c), where few images fall. Second, the errors that remain in the main model are not less confident than those of the first iteration: the mean confidence of the wrong predictions is 0.774 for the main model and 0.726 for the first iteration, so a high confidence is not a safe sign of a correct result for either model, and this is a reason to keep a clinician in the decision. Third, the first iteration was trained for ten epochs with a loss that was still falling (Figure 7.15a), and the order nu was chosen from only three values with one seed and an update rule that is a reconstruction, so the size of the gap partly reflects the short budget and not only the method; the paired comparison of FBPTT and BPTT shows, however, that the fractional step itself did not change the result.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "In design, the main model also differs in properties that are not numbers. It reads the cell embeddings of a frozen encoder that was pre-trained on blood-cell images and trains only a small head, whereas the first iteration is trained from the hand-crafted features of the preceding blocks. The main model returns an attention weight for each cell, so that the cells that carried the decision can be inspected, and the first iteration returns a class probability only. Whether the attention weights agree with what a haematologist would mark was not tested and is not claimed.",
+   "noindent": false
+  },
+  {
    "t": "p",
    "text": "In summary, the first-iteration FBPTAT network is a working and reproducible baseline for the recurrent model of the proposal, and it is clearly below the main model in accuracy. Whether a longer training, more seeds, a wider range of nu, or the exact published update rule would change this was not tested. The folds, the features and the image set are those of the main model, but the preprocessing was run again for this experiment on a CPU, and the features are those of that run.",
    "noindent": false
@@ -4101,7 +4247,7 @@
   {
    "t": "sec",
    "title": "Implementation and measurement",
-   "num": "7.4"
+   "num": "7.5"
   },
   {
    "t": "p",
@@ -4121,11 +4267,11 @@
   {
    "t": "sec",
    "title": "Comparison with existing work",
-   "num": "7.5"
+   "num": "7.6"
   },
   {
    "t": "p",
-   "text": "Table 7.12 places the measured results next to the classification approaches that are listed in the project proposal. The accuracies of the cited approaches are quoted from the proposal, their sources could not be identified, and their datasets and evaluation protocols are not known. They are therefore not comparable with the values of this work, which are balanced accuracies under a session-aware protocol with an embargo.",
+   "text": "Table 7.13 places the measured results next to the classification approaches that are listed in the project proposal. The accuracies of the cited approaches are quoted from the proposal, their sources could not be identified, and their datasets and evaluation protocols are not known. They are therefore not comparable with the values of this work, which are balanced accuracies under a session-aware protocol with an embargo.",
    "noindent": false
   },
   {
@@ -4212,7 +4358,7 @@
     "docs/results/cv_dinobloom_s_frozen_mil.json",
     "results_for_paper/g01_lora_dinobloom_s/cv_summary.json"
    ],
-   "num": "7.12"
+   "num": "7.13"
   },
   {
    "t": "p",
@@ -4222,7 +4368,7 @@
   {
    "t": "sec",
    "title": "Summary",
-   "num": "7.6"
+   "num": "7.7"
   },
   {
    "t": "p",
@@ -6210,7 +6356,10 @@
    "leak": "7.9",
    "ft_models": "7.10",
    "ft_curves": "7.11",
-   "ft_cm": "7.12"
+   "ft_cm": "7.12",
+   "fb_cm": "7.13",
+   "fb_roc": "7.14",
+   "fb_curves": "7.15"
   },
   "T": {
    "datasets": "2.1",
@@ -6244,7 +6393,8 @@
    "ft": "7.9",
    "fbptat": "7.10",
    "fbptat_folds": "7.11",
-   "cmp": "7.12",
+   "fbptat_vs_main": "7.12",
+   "cmp": "7.13",
    "cfg": "A.1",
    "audit_full": "B.1",
    "wrong": "C.1"
