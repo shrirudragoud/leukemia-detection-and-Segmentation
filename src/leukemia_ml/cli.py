@@ -100,6 +100,14 @@ def _cmd_fbptat(args) -> int:
     return 0 if s["pooled"]["n"] else 3
 
 
+def _cmd_fbptat_export(args) -> int:
+    from .fbptat_deploy import export_model
+    m = export_model(args.run_dir, args.out, holdout_fold=args.holdout_fold, cv_summary=args.cv_summary, hidden=args.hidden,
+                     epochs=args.epochs, batch=args.batch, lr=args.lr, frac_lr=args.frac_lr, nus=tuple(args.nus), patience=args.patience)
+    print(json.dumps({k: m[k] for k in ("selected", "temperature", "n_train_images", "n_val_images", "n_test_images", "val_metrics", "heldout_metrics")}, indent=2, default=float))
+    return 0
+
+
 def _cmd_preflight(args) -> int:
     from .preflight import preflight
     info = preflight(_cfg(args), steps=args.steps)
@@ -155,6 +163,20 @@ def main(argv: list[str] | None = None) -> int:
     fb.add_argument("--folds", type=int, nargs="*", help="subset of folds (default: all)")
     fb.add_argument("--quick", action="store_true", help="short training budget (about 3 minutes of training in total)")
     fb.set_defaults(func=_cmd_fbptat)
+
+    fe = sub.add_parser("fbptat-export", help="train the FBPTAT (FBPTT) model and write ONE self-contained model file for the GUI / inference")
+    fe.add_argument("--run-dir", type=Path, default=Path("data/full_run_all"))
+    fe.add_argument("--out", type=Path, default=Path("models/fbptat_fbptt.pt"))
+    fe.add_argument("--holdout-fold", type=int, default=None, dest="holdout_fold", help="hold out the test fold k of the cross-validation (default: train on all but a validation stretch)")
+    fe.add_argument("--cv-summary", type=Path, default=Path("results_for_paper/fbptat/cv_summary.json"), dest="cv_summary")
+    fe.add_argument("--hidden", type=int, default=32)
+    fe.add_argument("--epochs", type=int, default=10)
+    fe.add_argument("--batch", type=int, default=32)
+    fe.add_argument("--lr", type=float, default=0.05)
+    fe.add_argument("--frac-lr", type=float, default=0.05, dest="frac_lr")
+    fe.add_argument("--nus", type=float, nargs="+", default=[0.9, 0.7, 0.5])
+    fe.add_argument("--patience", type=int, default=10)
+    fe.set_defaults(func=_cmd_fbptat_export)
 
     pf = sub.add_parser("preflight", help="check environment/files and time a training step")
     pf.add_argument("--config", type=Path)

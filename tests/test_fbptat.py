@@ -138,3 +138,50 @@ def test_temperature_falls_back_when_the_fit_is_degenerate():
     from leukemia_ml.fbptat_cv import _temperature
     y = np.array([0, 1, 2, 3] * 5)
     assert _temperature(np.eye(4)[y] * 6.0, y) > 0 and np.isfinite(_temperature(np.eye(4)[y] * 6.0, y))
+
+
+def test_exported_model_file_reproduces_training_time_predictions(synth_all, tmp_path):
+    """The model file classifies a RAW image through the full chain and must give the same probabilities as the
+    training-time path (cells.csv features -> scaler -> sequence -> network -> temperature)."""
+    import cv2
+    from leukemia_ml.data.datasets import FeatureScaler  # noqa: F401
+    from leukemia_ml.data.index import load_index
+    from leukemia_ml.fbptat import build_sequences, predict_logits
+    from leukemia_ml.fbptat_deploy import export_model, load_model_file
+    from leukemia_ml.fbptat_infer import FbptatPredictor, class_from_path, metrics
+
+    f = tmp_path / "m.pt"
+    meta = export_model(synth_all, f, holdout_fold=None, hidden=8, epochs=3, batch=8, nus=(0.8,), patience=3, n_folds=4, embargo=1)
+    assert meta["n_test_images"] == 0 and meta["n_val_images"] > 0 and not set(meta["val_image_ids"]) & set(meta["train_image_ids"])
+    model, meta2, sc = load_model_file(f)                               # loads with weights_only=True
+    assert meta2["feature_names"] == meta["feature_names"] and len(sc["mean"]) == len(meta["feature_names"])
+    P = FbptatPredictor(f)
+    raw = synth_all.parent / "raw"
+    img = sorted(raw.rglob("*.png"))[0]
+    pr = P.predict_file(img)
+    assert pr.ok and abs(pr.probs.sum() - 1) < 1e-6 and pr.flag in ("train", "val")
+    idx = load_index(synth_all, "4way", tuple(meta["feature_groups"]), False)
+    scaled = ((np.where(np.isfinite(idx.features), idx.features, sc["median"]) - sc["mean"]) / sc["std"]).astype(np.float32)
+    i = int(np.nonzero(idx.images == img.stem)[0][0])
+    seq = build_sequences(idx, scaled, np.array([i]))
+    z = predict_logits(model, seq)[0] / meta["temperature"]
+    ref = np.exp(z - z.max()); ref /= ref.sum()
+    assert np.allclose(pr.probs, ref, atol=1e-4), (pr.probs, ref)
+    assert class_from_path(img, P.classes) == idx.image_label[i]
+    m = metrics([0, 1, 1, 3], [0, 1, 2, 3], None, 4)
+    assert m["accuracy"] == 0.75 and m["confusion"][1] == [0, 1, 1, 0] and np.isnan(m["recall"][2])
+    assert FbptatPredictor(f).predict_bgr(np.full((60, 60, 3), 255, np.uint8)).ok is False        # blank image: no cells, no crash
+    try:
+        load_model_file(__file__)
+    except Exception:
+        pass
+    else:
+        raise AssertionError("a non-model file must be rejected")
+
+
+def test_export_with_holdout_fold_keeps_test_images_untouched(synth_all, tmp_path):
+    from leukemia_ml.fbptat_deploy import export_model
+    meta = export_model(synth_all, tmp_path / "h.pt", holdout_fold=0, hidden=8, epochs=3, batch=8, nus=(0.8,), patience=3, n_folds=4, embargo=1)
+    tr, va, te = (set(meta[k]) for k in ("train_image_ids", "val_image_ids", "test_image_ids"))
+    assert te and not (tr & te) and not (va & te) and not (tr & va)
+    assert meta["heldout_metrics"]["n"] == len(te)
