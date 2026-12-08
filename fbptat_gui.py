@@ -17,7 +17,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 import numpy as np
-from PIL import Image, ImageTk
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_MODEL = ROOT / "models" / "fbptat_fbptt.pt"
@@ -179,7 +179,9 @@ class App(tk.Tk):
         im = Image.fromarray(np.ascontiguousarray(arr))
         cw, ch = max(self.canvas.winfo_width(), 300), max(self.canvas.winfo_height(), 300)
         s = min(cw / im.width, ch / im.height); im = im.resize((int(im.width * s), int(im.height * s)))
-        self.photo = ImageTk.PhotoImage(im)
+        import base64, io
+        buf = io.BytesIO(); im.save(buf, format="PNG")
+        self.photo = tk.PhotoImage(data=base64.b64encode(buf.getvalue()))        # Tk 8.6 reads PNG itself: no ImageTk needed
         self.canvas.delete("all"); self.canvas.create_image(cw // 2, ch // 2, image=self.photo)
 
     def _single_done(self, r):
