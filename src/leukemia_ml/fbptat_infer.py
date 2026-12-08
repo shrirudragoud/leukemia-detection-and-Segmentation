@@ -29,6 +29,15 @@ class Prediction:
     extra: dict = field(default_factory=dict)
 
 
+def read_bgr(path) -> np.ndarray | None:
+    """Decode an image to 8-bit BGR; works with non-ASCII paths on Windows (cv2.imread does not)."""
+    try:
+        buf = np.fromfile(str(path), dtype=np.uint8)
+    except OSError:
+        return None
+    return cv2.imdecode(buf, cv2.IMREAD_COLOR) if buf.size else None
+
+
 class FbptatPredictor:
     def __init__(self, model_path):
         from leukemia_pp.config import PipelineConfig
@@ -77,7 +86,7 @@ class FbptatPredictor:
 
     def predict_file(self, path) -> Prediction:
         path = Path(path)
-        bgr = cv2.imread(str(path))
+        bgr = read_bgr(path)
         if bgr is None:
             return Prediction(path.stem, False, message="cannot read image")
         try:

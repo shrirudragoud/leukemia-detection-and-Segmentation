@@ -20,6 +20,9 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
+if (ROOT / "src").is_dir():                      # portable folder: the code sits next to this file, no installation of the package needed
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
 DEFAULT_MODEL = ROOT / "models" / "fbptat_fbptt.pt"
 COLORS = ["#4C78A8", "#59A14F", "#E15759", "#B07AA1"]
 FLAG_TEXT = {"train": "image was in the TRAINING set (result is optimistic)", "val": "image was in the validation stretch (used to stop training)",
@@ -171,11 +174,11 @@ class App(tk.Tk):
         r = getattr(self, "last", None)
         if r is None:
             return
-        import cv2
+        from leukemia_ml.fbptat_infer import read_bgr
         if self.outline.get() and r.overlay_rgb is not None:
             arr = r.overlay_rgb
         else:
-            bgr = cv2.imread(str(self.cur_path)); arr = bgr[..., ::-1]
+            arr = read_bgr(self.cur_path)[..., ::-1]
         im = Image.fromarray(np.ascontiguousarray(arr))
         cw, ch = max(self.canvas.winfo_width(), 300), max(self.canvas.winfo_height(), 300)
         s = min(cw / im.width, ch / im.height); im = im.resize((int(im.width * s), int(im.height * s)))
@@ -326,6 +329,20 @@ class App(tk.Tk):
 
 def main():
     import sys
+    if sys.platform == "win32":                  # sharp text on high-DPI screens
+        try:
+            import ctypes
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except Exception:
+            pass
+    import os                                    # leave CPU for other jobs on the same machine (the main model may be running)
+    n = int(os.environ.get("FBPTAT_THREADS", max(1, (os.cpu_count() or 2) // 2)))
+    os.environ.setdefault("OMP_NUM_THREADS", str(n))
+    try:
+        import cv2, torch
+        cv2.setNumThreads(n); torch.set_num_threads(n)
+    except Exception:
+        pass
     mp = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_MODEL
     App(mp).mainloop()
 
