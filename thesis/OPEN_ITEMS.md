@@ -1,6 +1,6 @@
 # Open items for the thesis document
 
-Document: `thesis/Leukemia_Detection_Thesis.docx` (and `.pdf`), 96 pages, built by `python thesis/build_thesis.py` then `python thesis/paginate.py`.
+Document: `thesis/Leukemia_Detection_Thesis.docx` (and `.pdf`), 103 pages, built by `python thesis/build_thesis.py` then `python thesis/paginate.py`.
 
 ## 1. Missing data (placeholders in square brackets)
 - Author name, degree, institution, department, month and year (title page); city, date and name (declaration); research guide's name, city and date (certificate; signatures left blank as instructed); names in the acknowledgements; list of publications.
@@ -46,3 +46,7 @@ A4 page size; captions 11 pt and tables 10 pt (body is 12 pt as specified); equa
 - Units and values for design parameters: Tables 4.1, 5.1, 5.2, 6.1, 7.2 and Appendix A.
 - Spelling, repeated sentences, figure numbering: **spell-checked (no typos found), repeated-sentence and long-paragraph checks clean**.
 - Plagiarism report, signed declaration: **not done (see section 1)**.
+
+## 4. Wording the author must confirm (first iteration vs main model)
+- The thesis presents the CPU-trained FBPTAT network as the **first iteration** of the classification block and the attention-based model as the **current iteration** (Ch. 1, Ch. 7 sections 7.1.1, 7.3.10, 7.4, 7.5, Ch. 8, abstract). The text states the order of presentation and explicitly does **not** state when each model was trained or that one was developed from the other. In the actual project record the attention-based model was trained first and the FBPTAT network was run afterwards on a CPU (10 epochs, one seed). If the thesis is to say "we evolved from the recurrent model", that is a statement about the author's history that this document cannot support; the author must decide the wording and be able to defend it.
+- Chapter 7 section 7.5 and Appendix D.2 describe the desktop application of the first iteration (screenshots from a Linux virtual display; the Windows scripts were not run on Windows). The separately built GUI of the main model is not described.

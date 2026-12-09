@@ -47,8 +47,22 @@ def appD(d):
         "The main steps are the following; the dataset and the weights of DinoBloom-S are third-party content and are not redistributed with the repository.")
     d.lst(["Preprocessing of the images: leukemia-pp run with the configuration file configs/full_dataset.json, which writes the cached tensors, the cell table and the manifest.",
            "Cross-validation of the headline model: leukemia-ml cv with the configuration file configs/ml/cv_dinobloom_s_frozen_mil.json, which trains one model per fold and writes the pooled summary.",
+           "First-iteration recurrent model: leukemia-pp run with the configuration file configs/full_all_representations.json (HDS and BEEMD enabled), then leukemia-ml fbptat, which writes results_for_paper/fbptat, and leukemia-ml fbptat-export, which writes the model files in the folder models.",
+           "Comparison of the first iteration with the main model, the demonstration of the application and the model card: scripts/make_fbptat_compare.py and scripts/export_model_card.py; the user guide: scripts/make_gui_guide.py.",
            "Low-rank adaptation: leukemia-ml cv with the configuration file configs/ml/gpu/g01_lora_dinobloom_s.json on a GPU.",
            "Analyses: the scripts in the folder scripts (analysis_leakage.py, analysis_session.py, analysis_stage_ablation.py, analysis_xai.py, benchmark_hds.py) write the result files in docs/results.",
            "Figures: scripts/make_figures.py, scripts/make_stage_figures.py, scripts/make_embedding_fig.py and scripts/make_ft_figures.py, and thesis/scripts/make_charts.py and thesis/scripts/make_flowchart.py for the charts that were added for this document.",
            "This document: python thesis/build_thesis.py reads the result files and writes the content, the equation images and the index files, and python thesis/paginate.py renders the Word file and sets the page numbers."])
     d.p("The test suite is run with pytest. The trained weights of the five fold models and the cached outputs of the preprocessing are not part of the repository and must be regenerated with the steps above.")
+
+    d.sec("Installing and using the application of the first iteration")
+    d.p("The application is a Python program with a window (Tkinter) that classifies images with the model files described in Chapter 7. It runs on a CPU, needs no graphics card, and takes about one second per image. "
+        "A portable package for Windows (scripts/make_windows_package.py builds it) holds the program, the two model files, the code that they need and the scripts for the installation and the start.")
+    d.lst(["Install Python 3.10 to 3.13 from python.org; in the installer, select the component for tcl/tk and the option that adds python.exe to the path.",
+           "Unpack the package into a folder that can be written to, for example C:\\FBPTAT.",
+           "Run install.bat once. It creates a private environment in the folder .venv, installs PyTorch (CPU build) and the other libraries, and runs a self test that must end with the line \"all checks passed\". The installation needs an internet connection, takes 5 to 10 minutes and about one gigabyte, and it does not change another Python environment, such as the one of the main model.",
+           "Run run_gui.bat to start the program. By default, it uses half of the processor cores, and the variable FBPTAT_THREADS changes this.",
+           "Single image: Open image, then choose the image. Folder: Choose folder (the sub-folders must be named Benign, Early, Pre and Pro, as in the folder Original of the dataset, not in the folder Segmented), then Run evaluation, then Export table or Save confusion matrix.",
+           "For a fair evaluation, load the file fbptat_fbptt_holdout_fold0.pt with Browse and read the rows of the subset test; the other rows were used for the training of that file and are optimistic.",
+           "If the installation fails, the notes file of the package lists the common causes: no Python with tcl/tk, no internet connection or a proxy that has to be set in the system variables, and a virus scanner that blocks python.exe."])
+    d.p("The steps were tested in a clean private environment on Linux, with the program run on a virtual display. The Windows scripts were not run on a Windows computer, and the figures in Chapter 7 come from that test display, so that the window on Windows looks slightly different.")

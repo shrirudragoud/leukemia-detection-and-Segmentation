@@ -127,7 +127,7 @@
   },
   {
    "t": "p",
-   "text": "The experimental setup includes 3256 images of a public dataset, a processing chain written in Python with scikit-image, OpenCV and SciPy, a classifier written with PyTorch and timm, and statistical analysis with scikit-learn. The frozen-encoder experiments ran on a central processing unit (CPU), and the adaptation of the encoder ran on a graphics processing unit (GPU) session of the Kaggle platform. All numbers reported in this document were read from result files of the project, and the code is released with them. The recurrent network of the project proposal, trained with Fractional Back-Propagation Through Adaptive Time (FBPTAT), was implemented later as a first-iteration model that was trained on a CPU and is reported in Chapter 7 for comparison, whereas block 5 of the main system is realised with the attention-based classifier on frozen foundation-model features, which remains the main model. The graphical user interface (GUI) of block 7 was developed separately and is outside the scope of this document.",
+   "text": "The experimental setup includes 3256 images of a public dataset, a processing chain written in Python with scikit-image, OpenCV and SciPy, a classifier written with PyTorch and timm, and statistical analysis with scikit-learn. The frozen-encoder experiments ran on a central processing unit (CPU), and the adaptation of the encoder ran on a graphics processing unit (GPU) session of the Kaggle platform. All numbers reported in this document were read from result files of the project, and the code is released with them. The recurrent network of the project proposal, trained with Fractional Back-Propagation Through Adaptive Time (FBPTAT), is reported in Chapter 7 as the first iteration of the classification block, a model trained on a CPU with a short budget on hand-made cell features, together with the main model, which is the current iteration, whereas block 5 of the main system is realised with the attention-based classifier on frozen foundation-model features, which remains the main model. The graphical user interface (GUI) of block 7 was developed separately and is outside the scope of this document.",
    "noindent": false
   },
   {
@@ -2768,8 +2768,86 @@
   },
   {
    "t": "p",
-   "text": "In this chapter, we report an attention-based classifier on frozen DinoBloom-S features of isolated cells, evaluated with contiguous session-aware folds that carry an embargo, together with a shortcut audit, a calibration of the output probabilities and a comparison with an adapted encoder. A recurrent network of the FBPTAT type was implemented afterwards as a first-iteration model, trained on a CPU, and it is reported in a separate section of the results for comparison. It is not the main model of the work.",
+   "text": "In this chapter, we report an attention-based classifier on frozen DinoBloom-S features of isolated cells, evaluated with contiguous session-aware folds that carry an embargo, together with a shortcut audit, a calibration of the output probabilities and a comparison with an adapted encoder. A recurrent network of the FBPTAT type is reported as the first iteration of the classifier: it was trained on a CPU with a short budget on hand-made cell features, and its images, results and desktop application are given in separate sections and compared with the main model. The attention-based classifier is the current iteration and the main model of the work.",
    "noindent": false
+  },
+  {
+   "t": "sub",
+   "title": "Iterations of the classification block",
+   "num": "7.1.1"
+  },
+  {
+   "t": "p",
+   "text": "The classification block of Figure 1.1 was realised in two forms, and both are reported with their own results. The first iteration is the recurrent network of the project proposal, trained with Fractional Back-Propagation Through Time (FBPTT) on a CPU with a short budget, on 31 hand-made features of every cell. It works, but it has measurable weaknesses, which are described with its images and tables in the section on the first-iteration recurrent model: a weak Pre class, a large spread between the folds, a result that does not depend on the fractional step, and no explanation of its decisions. The current iteration, the main model of this work, replaces the hand-made features by the embeddings of a frozen encoder that was pre-trained on blood-cell images, and replaces the sequence of cells by attention over the cells. Table 7.1 places the models side by side under the same folds. The order of the table is the order of presentation, from the simpler model to the current one; the table does not state when each model was trained.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "iterations",
+   "caption": "Iterations of the classification block under the same five contiguous folds (embargo 37); out-of-fold predictions of every image, 95% cluster-bootstrap confidence intervals over groups.",
+   "header": [
+    "Iteration",
+    "Input",
+    "Training",
+    "Balanced accuracy",
+    "95% confidence interval",
+    "Macro-F1",
+    "Area under the ROC curve"
+   ],
+   "rows": [
+    [
+     "First: recurrent network (FBPTT)",
+     "31 hand-made features per cell",
+     "CPU, 10 epochs, one seed, 66 s in total",
+     "0.879",
+     "0.849 to 0.906",
+     "0.874",
+     "0.970"
+    ],
+    [
+     "Current (main): frozen DinoBloom-S, attention head",
+     "cell crops, frozen 384-dimensional embeddings",
+     "CPU, up to 30 epochs per fold, 33 min in total",
+     "0.968",
+     "0.955 to 0.978",
+     "0.967",
+     "0.995"
+    ],
+    [
+     "Variant: low-rank adaptation of the encoder (g01)",
+     "cell crops, adapted encoder",
+     "GPU, 52 min in total",
+     "0.917",
+     "0.898 to 0.935",
+     "0.907",
+     "0.988"
+    ]
+   ],
+   "widths": [
+    3.3,
+    2.7,
+    2.7,
+    1.8,
+    2.1,
+    1.5,
+    2.1
+   ],
+   "align": [
+    "left",
+    "left",
+    "left",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "results_for_paper/fbptat/cv_summary.json",
+    "docs/results/cv_dinobloom_s_frozen_mil.json",
+    "results_for_paper/g01_lora_dinobloom_s/cv_summary.json"
+   ],
+   "num": "7.1"
   },
   {
    "t": "sec",
@@ -2794,7 +2872,7 @@
   },
   {
    "t": "p",
-   "text": "where *n*~i~ is the capture number of image *i*, 𝓗~c~ is the set of test and validation images of the same class *c* and δ is the embargo. Duplicate files are kept in the same group. Blocks of 37 consecutive numbers form 90 groups, which serve as the units of the bootstrap. The sizes of the sets are given in Table 7.1.",
+   "text": "where *n*~i~ is the capture number of image *i*, 𝓗~c~ is the set of test and validation images of the same class *c* and δ is the embargo. Duplicate files are kept in the same group. Blocks of 37 consecutive numbers form 90 groups, which serve as the units of the bootstrap. The sizes of the sets are given in Table 7.2.",
    "noindent": false
   },
   {
@@ -2855,7 +2933,7 @@
    "src": [
     "docs/results/cv_dinobloom_s_frozen_mil.json"
    ],
-   "num": "7.1"
+   "num": "7.2"
   },
   {
    "t": "sub",
@@ -2886,7 +2964,7 @@
   },
   {
    "t": "p",
-   "text": "where *C* is the linear classification layer with four outputs. Because the weights sum to 1, the representation does not grow with the number of cells, which differs strongly between the classes. The head has 165,509 trainable parameters, and the encoder is not changed. The settings of the training are listed in Table 7.2.",
+   "text": "where *C* is the linear classification layer with four outputs. Because the weights sum to 1, the representation does not grow with the number of cells, which differs strongly between the classes. The head has 165,509 trainable parameters, and the encoder is not changed. The settings of the training are listed in Table 7.3.",
    "noindent": true
   },
   {
@@ -3010,7 +3088,7 @@
     "docs/results/cv_dinobloom_s_frozen_mil_config.json",
     "src/leukemia_ml/config.py"
    ],
-   "num": "7.2"
+   "num": "7.3"
   },
   {
    "t": "sub",
@@ -3114,7 +3192,7 @@
   },
   {
    "t": "p",
-   "text": "The headline result for the 3256 images, with every image tested once by a model that did not train on it, is listed in Table 7.3.",
+   "text": "The headline result for the 3256 images, with every image tested once by a model that did not train on it, is listed in Table 7.4.",
    "noindent": false
   },
   {
@@ -3187,7 +3265,7 @@
    "src": [
     "docs/results/cv_dinobloom_s_frozen_mil.json"
    ],
-   "num": "7.3"
+   "num": "7.4"
   },
   {
    "t": "p",
@@ -3208,7 +3286,7 @@
   },
   {
    "t": "p",
-   "text": "The headline model reaches a balanced accuracy of 0.968 (95% CI 0.955 to 0.978), and 104 of the 3256 images (3.2%) are misclassified (Figure 7.1a). The balanced accuracy of the folds ranges from 0.943 to 0.989 (Figure 7.1b). The most frequent confusions are Pre called Early (16 images), Pre called Pro (15) and Early called Benign (14), so the errors fall mostly between neighbouring maturation stages. The per-class measures are listed in Table 7.4.",
+   "text": "The headline model reaches a balanced accuracy of 0.968 (95% CI 0.955 to 0.978), and 104 of the 3256 images (3.2%) are misclassified (Figure 7.1a). The balanced accuracy of the folds ranges from 0.943 to 0.989 (Figure 7.1b). The most frequent confusions are Pre called Early (16 images), Pre called Pro (15) and Early called Benign (14), so the errors fall mostly between neighbouring maturation stages. The per-class measures are listed in Table 7.5.",
    "noindent": false
   },
   {
@@ -3278,7 +3356,7 @@
     "docs/results/cv_dinobloom_s_frozen_mil.json",
     "docs/results/curve_summary.json"
    ],
-   "num": "7.4"
+   "num": "7.5"
   },
   {
    "t": "p",
@@ -3336,7 +3414,7 @@
   },
   {
    "t": "p",
-   "text": "The calibration of the probabilities after temperature scaling is shown in Figure 7.4, and the values for each fold are listed in Table 7.5.",
+   "text": "The calibration of the probabilities after temperature scaling is shown in Figure 7.4, and the values for each fold are listed in Table 7.6.",
    "noindent": false
   },
   {
@@ -3415,11 +3493,11 @@
    "src": [
     "docs/results/cv_run/fold0/metrics.json (and folds 1 to 4)"
    ],
-   "num": "7.5"
+   "num": "7.6"
   },
   {
    "t": "p",
-   "text": "The fitted temperatures range from 0.24 to 0.55. A temperature below 1 means that the raw probabilities were under-confident, and scaling lowered the mean calibration error of the folds from 0.121 to 0.021 (Table 7.5). The pooled error after scaling is 0.010 (Figure 7.4a). Correct predictions are concentrated at confidences close to 1, whereas wrong predictions are spread over lower confidences (Figure 7.4b). The temperature was fitted on one dataset, and the calibration must be checked again for any new data.",
+   "text": "The fitted temperatures range from 0.24 to 0.55. A temperature below 1 means that the raw probabilities were under-confident, and scaling lowered the mean calibration error of the folds from 0.121 to 0.021 (Table 7.6). The pooled error after scaling is 0.010 (Figure 7.4a). Correct predictions are concentrated at confidences close to 1, whereas wrong predictions are spread over lower confidences (Figure 7.4b). The temperature was fitted on one dataset, and the calibration must be checked again for any new data.",
    "noindent": false
   },
   {
@@ -3516,7 +3594,7 @@
   },
   {
    "t": "p",
-   "text": "Five versions of the input were compared with a faster probe, in which the embeddings of the cells of an image are averaged and a multinomial logistic regression is fitted, with three rotations of the fold boundaries. Variant A is the isolated, neutralised cell used by the headline model, so its value (0.959) differs from the headline value (0.968), which uses the attention head. The result is listed in Table 7.6 and plotted in Figure 7.8.",
+   "text": "Five versions of the input were compared with a faster probe, in which the embeddings of the cells of an image are averaged and a multinomial logistic regression is fitted, with three rotations of the fold boundaries. Variant A is the isolated, neutralised cell used by the headline model, so its value (0.959) differs from the headline value (0.968), which uses the attention head. The result is listed in Table 7.7 and plotted in Figure 7.8.",
    "noindent": false
   },
   {
@@ -3585,7 +3663,7 @@
    "src": [
     "docs/results/ablation_sources_contiguous.json"
    ],
-   "num": "7.6"
+   "num": "7.7"
   },
   {
    "t": "fig",
@@ -3601,7 +3679,7 @@
   },
   {
    "t": "p",
-   "text": "Removing the stain colour (variant B) lowers the balanced accuracy by 0.018, so colour contributes a measurable but small part (Table 7.6). Letting the model see the background, after stain normalisation (C) or raw (D), raises it by 0.016 and 0.019, and both differences are statistically clear (Holm-adjusted p = 0.004, the smallest value possible with 1000 resamples). The hand-made shape, texture and curvature features alone (E) reach 0.825, well below every encoder-based variant (Figure 7.8). The background therefore gives extra accuracy that has nothing to do with the cells, which is why the headline model is deliberately not given it.",
+   "text": "Removing the stain colour (variant B) lowers the balanced accuracy by 0.018, so colour contributes a measurable but small part (Table 7.7). Letting the model see the background, after stain normalisation (C) or raw (D), raises it by 0.016 and 0.019, and both differences are statistically clear (Holm-adjusted p = 0.004, the smallest value possible with 1000 resamples). The hand-made shape, texture and curvature features alone (E) reach 0.825, well below every encoder-based variant (Figure 7.8). The background therefore gives extra accuracy that has nothing to do with the cells, which is why the headline model is deliberately not given it.",
    "noindent": false
   },
   {
@@ -3611,7 +3689,7 @@
   },
   {
    "t": "p",
-   "text": "If neighbouring images leak information, removing the training images near the test images must lower the accuracy more than removing the same number of training images at random. This was tested for random-block folds and for contiguous folds with an increasing gap, as listed in Tables 7.7 and 7.8 and shown in Figure 7.9.",
+   "text": "If neighbouring images leak information, removing the training images near the test images must lower the accuracy more than removing the same number of training images at random. This was tested for random-block folds and for contiguous folds with an increasing gap, as listed in Tables 7.8 and 7.9 and shown in Figure 7.9.",
    "noindent": false
   },
   {
@@ -3667,7 +3745,7 @@
     "docs/results/leakage_analysis.json",
     "scripts/analysis_leakage.py"
    ],
-   "num": "7.7"
+   "num": "7.8"
   },
   {
    "t": "table",
@@ -3752,7 +3830,7 @@
     "docs/results/leakage_analysis.json",
     "scripts/analysis_leakage.py"
    ],
-   "num": "7.8"
+   "num": "7.9"
   },
   {
    "t": "fig",
@@ -3768,7 +3846,7 @@
   },
   {
    "t": "p",
-   "text": "With random-block folds, purging the training images within a distance of 75 capture numbers gives 0.930, whereas removing the same number at random gives 0.965; at a distance of 150, the values are 0.744 and 0.954 (Table 7.7). With contiguous folds, a gap of 225 gives 0.932 against 0.960 for the encoder features and 0.761 against 0.829 for the hand-made features (Table 7.8). At a gap of 300, the training sets are small, and even random removal lowers the accuracy (0.901), so this setting does not isolate proximity. Under the same classifier, random blocks give 0.969 and contiguous folds with the embargo of 37 give 0.959. Nearby images thus carry class-relevant information, and the hand-made features depend on proximity more than the encoder features do. The analyses are single runs without confidence intervals, so they show a consistent pattern and not precise estimates.",
+   "text": "With random-block folds, purging the training images within a distance of 75 capture numbers gives 0.930, whereas removing the same number at random gives 0.965; at a distance of 150, the values are 0.744 and 0.954 (Table 7.8). With contiguous folds, a gap of 225 gives 0.932 against 0.960 for the encoder features and 0.761 against 0.829 for the hand-made features (Table 7.9). At a gap of 300, the training sets are small, and even random removal lowers the accuracy (0.901), so this setting does not isolate proximity. Under the same classifier, random blocks give 0.969 and contiguous folds with the embargo of 37 give 0.959. Nearby images thus carry class-relevant information, and the hand-made features depend on proximity more than the encoder features do. The analyses are single runs without confidence intervals, so they show a consistent pattern and not precise estimates.",
    "noindent": false
   },
   {
@@ -3778,7 +3856,7 @@
   },
   {
    "t": "p",
-   "text": "The low-rank adaptation of the encoder (run g01) was trained on a GPU with the same five folds. The comparison with the frozen encoder is listed in Table 7.9 and shown in Figure 7.10.",
+   "text": "The low-rank adaptation of the encoder (run g01) was trained on a GPU with the same five folds. The comparison with the frozen encoder is listed in Table 7.10 and shown in Figure 7.10.",
    "noindent": false
   },
   {
@@ -3837,7 +3915,7 @@
     "results_for_paper/g01_lora_dinobloom_s/cv_summary.json",
     "docs/results/cv_dinobloom_s_frozen_mil.json"
    ],
-   "num": "7.9"
+   "num": "7.10"
   },
   {
    "t": "fig",
@@ -3913,7 +3991,7 @@
   },
   {
    "t": "p",
-   "text": "The pooled results are listed in Table 7.10, and the results of the folds in Table 7.11.",
+   "text": "The pooled results are listed in Table 7.11, and the results of the folds in Table 7.12.",
    "noindent": false
   },
   {
@@ -3997,11 +4075,11 @@
     "results_for_paper/fbptat/cv_summary.json",
     "docs/results/cv_dinobloom_s_frozen_mil.json"
    ],
-   "num": "7.10"
+   "num": "7.11"
   },
   {
    "t": "p",
-   "text": "The FBPTT network reaches a balanced accuracy of 0.879 (95% CI 0.849 to 0.906) and an area under the ROC curve of 0.970 (Table 7.10). This is 8.8 percentage points lower than the main model, and the interval of the FBPTT network (0.849 to 0.906) does not overlap the interval of the main model (0.955 to 0.978). The fractional step gave no measurable gain over ordinary back-propagation through time: the balanced accuracy is 0.879 for FBPTT and 0.879 for BPTT, and the paired difference is +0.000 (95% CI -0.006 to +0.007, p = 0.882). The logistic head on the image-mean features reaches 0.867 and is therefore only 1.3 percentage points below the recurrent networks, with a sensitivity of 0.970 against 0.963. The sequence structure and the fractional update therefore add little over a linear model of the mean features in this first iteration, and the differences between the three models were not tested for significance except for the pair FBPTT and BPTT.",
+   "text": "The FBPTT network reaches a balanced accuracy of 0.879 (95% CI 0.849 to 0.906) and an area under the ROC curve of 0.970 (Table 7.11). This is 8.8 percentage points lower than the main model, and the interval of the FBPTT network (0.849 to 0.906) does not overlap the interval of the main model (0.955 to 0.978). The fractional step gave no measurable gain over ordinary back-propagation through time: the balanced accuracy is 0.879 for FBPTT and 0.879 for BPTT, and the paired difference is +0.000 (95% CI -0.006 to +0.007, p = 0.882). The logistic head on the image-mean features reaches 0.867 and is therefore only 1.3 percentage points below the recurrent networks, with a sensitivity of 0.970 against 0.963. The sequence structure and the fractional update therefore add little over a linear model of the mean features in this first iteration, and the differences between the three models were not tested for significance except for the pair FBPTT and BPTT.",
    "noindent": false
   },
   {
@@ -4086,7 +4164,7 @@
    "src": [
     "results_for_paper/fbptat/cv_summary.json"
    ],
-   "num": "7.11"
+   "num": "7.12"
   },
   {
    "t": "p",
@@ -4100,7 +4178,7 @@
   },
   {
    "t": "p",
-   "text": "The two models were scored on the same 3256 images in the same five folds, so that they can be compared image by image. All quantities in this section were recomputed from the stored out-of-fold predictions of both models (the expected calibration error uses 15 equal-width bins here, so it can differ slightly from the values in Table 7.10). The comparison covers the accuracy, the stability, the calibration and the kind of errors, which are quality aspects in addition to the numbers. The results are listed in Table 7.12 and shown in Figures 7.13, 7.14 and 7.15.",
+   "text": "The two models were scored on the same 3256 images in the same five folds, so that they can be compared image by image. All quantities in this section were recomputed from the stored out-of-fold predictions of both models (the expected calibration error uses 15 equal-width bins here, so it can differ slightly from the values in Table 7.11). The comparison covers the accuracy, the stability, the calibration and the kind of errors, which are quality aspects in addition to the numbers. The results are listed in Table 7.13 and shown in Figures 7.13, 7.14 and 7.15.",
    "noindent": false
   },
   {
@@ -4179,7 +4257,7 @@
     "results_for_paper/fbptat/compare.json",
     "scripts/make_fbptat_compare.py"
    ],
-   "num": "7.12"
+   "num": "7.13"
   },
   {
    "t": "p",
@@ -4246,8 +4324,128 @@
   },
   {
    "t": "sec",
-   "title": "Implementation and measurement",
+   "title": "Model file and desktop application of the first iteration",
    "num": "7.5"
+  },
+  {
+   "t": "p",
+   "text": "The first-iteration network was exported as a model file and wrapped in a small desktop program, so that images can be classified and evaluated without the training environment. A model file is a single file of about 90 kilobytes that holds the weights of the network, the feature scaler, the names and the order of the 31 features, the temperature, the configuration and the stain reference of the preprocessing run, the lists of the images that were used for training, validation and test, and the cross-validated results of the method. With it, a raw image is processed by the complete chain, from the stain normalisation, the HDS edge response and the segmentation to the features of the cells, and is then classified. Two files were exported (Table 7.14). The first is trained on all images except one validation stretch and is the one to use. The second is trained exactly like fold 0 of the cross-validation, so that its 652 test images were never used and the program can evaluate it fairly.",
+   "noindent": false
+  },
+  {
+   "t": "table",
+   "key": "modelfiles",
+   "caption": "Exported model files of the first iteration. The validation stretch is used to select the order nu and to fit the temperature; the held-out test images were scored once.",
+   "header": [
+    "Model file",
+    "Selected order",
+    "Images (train / validation / test)",
+    "Validation balanced accuracy",
+    "Held-out test balanced accuracy",
+    "Held-out macro-F1",
+    "Held-out area under the ROC curve"
+   ],
+   "rows": [
+    [
+     "fbptat_fbptt.pt (all images but one validation stretch)",
+     "nu = 0.9",
+     "2160 / 652 / 0",
+     "0.829",
+     "none",
+     "none",
+     "none"
+    ],
+    [
+     "fbptat_fbptt_holdout_fold0.pt (protocol of fold 0)",
+     "nu = 0.5",
+     "1508 / 652 / 652",
+     "0.940",
+     "0.780",
+     "0.743",
+     "0.958"
+    ]
+   ],
+   "widths": [
+    3.9,
+    1.6,
+    2.3,
+    2.0,
+    2.1,
+    1.6,
+    2.1
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "foot": null,
+   "src": [
+    "results_for_paper/fbptat/model_files.json",
+    "models/fbptat_fbptt.pt",
+    "models/fbptat_fbptt_holdout_fold0.pt"
+   ],
+   "num": "7.14"
+  },
+  {
+   "t": "p",
+   "text": "The held-out model reproduces fold 0 of the cross-validation exactly (balanced accuracy 0.780, as in Table 7.12). Fold 0 is the weakest fold, so the held-out score of this file is lower than the pooled score of the cross-validation, and the validation stretch, on which the order nu was selected, gave 0.940 for this file, which shows again that the validation score is not a reliable guide to the test score. The file of all images has no test images, and the pooled cross-validated result in Table 7.11 is the estimate to use for it. The classification of 80 raw images of fold 0 through the model file gave the same class as the stored cross-validation predictions in 80 cases, with a largest difference of the probabilities of 5e-06, which verifies that the chain of the program reproduces the chain of the experiment.",
+   "noindent": false
+  },
+  {
+   "t": "p",
+   "text": "The program has three tabs. On the first (Figure 7.16), an image is opened and shown with the outlines of the cells that were found; the program gives the class, the probability of each class, the number of cells, and the subset of the image: whether it was in the training set of the loaded model, in the validation stretch, a held-out test image, or not in the dataset. On the second (Figure 7.17), a folder of images is evaluated; the class is read from the sub-folder name, the program lists every prediction and reports accuracy, balanced accuracy, macro-F1, the recall of each class and the confusion matrix, separately for training images, which are optimistic, and for held-out images, and it exports the table as a file and the confusion matrix as an image. The third (Figure 7.18) lists the setup of the model and the cross-validated results of the method.",
+   "noindent": false
+  },
+  {
+   "t": "fig",
+   "key": "gui_single",
+   "path": "docs/gui_screens/1_single_image.png",
+   "caption": "Single-image tab of the desktop application of the first iteration, with the held-out fold-0 model: cell outlines, predicted class, probabilities of the four classes and the subset of the image.",
+   "width_cm": 11.0,
+   "src": [
+    "docs/gui_screens/1_single_image.png",
+    "fbptat_gui.py"
+   ],
+   "num": "7.16"
+  },
+  {
+   "t": "fig",
+   "key": "gui_eval",
+   "path": "docs/gui_screens/2_evaluate_folder.png",
+   "caption": "Folder-evaluation tab: the table of predictions with the subset of every image, and the metrics below it, which are reported separately for training and held-out images.",
+   "width_cm": 12.5,
+   "src": [
+    "docs/gui_screens/2_evaluate_folder.png",
+    "results_for_paper/fbptat/gui_demo.json"
+   ],
+   "num": "7.17"
+  },
+  {
+   "t": "fig",
+   "key": "gui_info",
+   "path": "docs/gui_screens/3_model_information.png",
+   "caption": "Model-information tab: network, training setup, validation and held-out scores, and the cross-validated results of FBPTT, BPTT and the logistic head.",
+   "width_cm": 12.5,
+   "src": [
+    "docs/gui_screens/3_model_information.png",
+    "results_for_paper/fbptat/model_files.json"
+   ],
+   "num": "7.18"
+  },
+  {
+   "t": "p",
+   "text": "The demonstration in Figure 7.17 used 48 images, 24 held-out test images and 24 training images of the fold-0 model that were drawn with a fixed random seed. The balanced accuracy is 0.807 on the held-out images and 0.944 on the training images. With 24 images per subset, these numbers have a wide uncertainty and are not a result of the work; they show why the program reports the subsets separately, since a score on images that the model has seen overstates its performance. The installation and the use of the program are described in Appendix D. The program is a research prototype and not a medical device, and the main model of the project and its separately developed interface are not affected by it.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Implementation and measurement",
+   "num": "7.6"
   },
   {
    "t": "p",
@@ -4256,7 +4454,7 @@
   },
   {
    "t": "p",
-   "text": "Single images can be classified through a command-line interface that runs the complete chain, from the raw image to the class, the probability of each class, the probability of a malignant class and the attention weight of each cell. It requires the stored weights of the head and the weight file of DinoBloom-S. The graphical user interface of the project (block 7 of Figure 1.1) was developed separately and is not described here; it presents the result of the same chain to the user, and this document describes the quantities that the chain provides. The system is a research prototype and not a medical device.",
+   "text": "Single images can be classified through a command-line interface that runs the complete chain, from the raw image to the class, the probability of each class, the probability of a malignant class and the attention weight of each cell. It requires the stored weights of the head and the weight file of DinoBloom-S. The graphical user interface of the project (block 7 of Figure 1.1) was developed separately and is not described here (the desktop application of the first-iteration model is described in the preceding section); it presents the result of the same chain to the user, and this document describes the quantities that the chain provides. The system is a research prototype and not a medical device.",
    "noindent": false
   },
   {
@@ -4267,11 +4465,11 @@
   {
    "t": "sec",
    "title": "Comparison with existing work",
-   "num": "7.6"
+   "num": "7.7"
   },
   {
    "t": "p",
-   "text": "Table 7.13 places the measured results next to the classification approaches that are listed in the project proposal. The accuracies of the cited approaches are quoted from the proposal, their sources could not be identified, and their datasets and evaluation protocols are not known. They are therefore not comparable with the values of this work, which are balanced accuracies under a session-aware protocol with an embargo.",
+   "text": "Table 7.15 places the measured results next to the classification approaches that are listed in the project proposal. The accuracies of the cited approaches are quoted from the proposal, their sources could not be identified, and their datasets and evaluation protocols are not known. They are therefore not comparable with the values of this work, which are balanced accuracies under a session-aware protocol with an embargo.",
    "noindent": false
   },
   {
@@ -4358,7 +4556,7 @@
     "docs/results/cv_dinobloom_s_frozen_mil.json",
     "results_for_paper/g01_lora_dinobloom_s/cv_summary.json"
    ],
-   "num": "7.13"
+   "num": "7.15"
   },
   {
    "t": "p",
@@ -4368,7 +4566,7 @@
   {
    "t": "sec",
    "title": "Summary",
-   "num": "7.7"
+   "num": "7.8"
   },
   {
    "t": "p",
@@ -5881,6 +6079,8 @@
    "items": [
     "Preprocessing of the images: leukemia-pp run with the configuration file configs/full_dataset.json, which writes the cached tensors, the cell table and the manifest.",
     "Cross-validation of the headline model: leukemia-ml cv with the configuration file configs/ml/cv_dinobloom_s_frozen_mil.json, which trains one model per fold and writes the pooled summary.",
+    "First-iteration recurrent model: leukemia-pp run with the configuration file configs/full_all_representations.json (HDS and BEEMD enabled), then leukemia-ml fbptat, which writes results_for_paper/fbptat, and leukemia-ml fbptat-export, which writes the model files in the folder models.",
+    "Comparison of the first iteration with the main model, the demonstration of the application and the model card: scripts/make_fbptat_compare.py and scripts/export_model_card.py; the user guide: scripts/make_gui_guide.py.",
     "Low-rank adaptation: leukemia-ml cv with the configuration file configs/ml/gpu/g01_lora_dinobloom_s.json on a GPU.",
     "Analyses: the scripts in the folder scripts (analysis_leakage.py, analysis_session.py, analysis_stage_ablation.py, analysis_xai.py, benchmark_hds.py) write the result files in docs/results.",
     "Figures: scripts/make_figures.py, scripts/make_stage_figures.py, scripts/make_embedding_fig.py and scripts/make_ft_figures.py, and thesis/scripts/make_charts.py and thesis/scripts/make_flowchart.py for the charts that were added for this document.",
@@ -5891,6 +6091,34 @@
   {
    "t": "p",
    "text": "The test suite is run with pytest. The trained weights of the five fold models and the cached outputs of the preprocessing are not part of the repository and must be regenerated with the steps above.",
+   "noindent": false
+  },
+  {
+   "t": "sec",
+   "title": "Installing and using the application of the first iteration",
+   "num": "D.2"
+  },
+  {
+   "t": "p",
+   "text": "The application is a Python program with a window (Tkinter) that classifies images with the model files described in Chapter 7. It runs on a CPU, needs no graphics card, and takes about one second per image. A portable package for Windows (scripts/make_windows_package.py builds it) holds the program, the two model files, the code that they need and the scripts for the installation and the start.",
+   "noindent": false
+  },
+  {
+   "t": "list",
+   "items": [
+    "Install Python 3.10 to 3.13 from python.org; in the installer, select the component for tcl/tk and the option that adds python.exe to the path.",
+    "Unpack the package into a folder that can be written to, for example C:\\FBPTAT.",
+    "Run install.bat once. It creates a private environment in the folder .venv, installs PyTorch (CPU build) and the other libraries, and runs a self test that must end with the line \"all checks passed\". The installation needs an internet connection, takes 5 to 10 minutes and about one gigabyte, and it does not change another Python environment, such as the one of the main model.",
+    "Run run_gui.bat to start the program. By default, it uses half of the processor cores, and the variable FBPTAT_THREADS changes this.",
+    "Single image: Open image, then choose the image. Folder: Choose folder (the sub-folders must be named Benign, Early, Pre and Pro, as in the folder Original of the dataset, not in the folder Segmented), then Run evaluation, then Export table or Save confusion matrix.",
+    "For a fair evaluation, load the file fbptat_fbptt_holdout_fold0.pt with Browse and read the rows of the subset test; the other rows were used for the training of that file and are optimistic.",
+    "If the installation fails, the notes file of the package lists the common causes: no Python with tcl/tk, no internet connection or a proxy that has to be set in the system variables, and a virus scanner that blocks python.exe."
+   ],
+   "ordered": false
+  },
+  {
+   "t": "p",
+   "text": "The steps were tested in a clean private environment on Linux, with the program run on a virtual display. The Windows scripts were not run on a Windows computer, and the figures in Chapter 7 come from that test display, so that the window on Windows looks slightly different.",
    "noindent": false
   },
   {
@@ -6359,7 +6587,10 @@
    "ft_cm": "7.12",
    "fb_cm": "7.13",
    "fb_roc": "7.14",
-   "fb_curves": "7.15"
+   "fb_curves": "7.15",
+   "gui_single": "7.16",
+   "gui_eval": "7.17",
+   "gui_info": "7.18"
   },
   "T": {
    "datasets": "2.1",
@@ -6382,19 +6613,21 @@
    "imf_cls": "6.3",
    "stage_abl": "6.4",
    "emd_cmp": "6.5",
-   "folds": "7.1",
-   "train_par": "7.2",
-   "headline": "7.3",
-   "perclass": "7.4",
-   "calib": "7.5",
-   "ablation": "7.6",
-   "purge": "7.7",
-   "gap": "7.8",
-   "ft": "7.9",
-   "fbptat": "7.10",
-   "fbptat_folds": "7.11",
-   "fbptat_vs_main": "7.12",
-   "cmp": "7.13",
+   "iterations": "7.1",
+   "folds": "7.2",
+   "train_par": "7.3",
+   "headline": "7.4",
+   "perclass": "7.5",
+   "calib": "7.6",
+   "ablation": "7.7",
+   "purge": "7.8",
+   "gap": "7.9",
+   "ft": "7.10",
+   "fbptat": "7.11",
+   "fbptat_folds": "7.12",
+   "fbptat_vs_main": "7.13",
+   "modelfiles": "7.14",
+   "cmp": "7.15",
    "cfg": "A.1",
    "audit_full": "B.1",
    "wrong": "C.1"

@@ -67,42 +67,47 @@
 | Table 6.4 | Balanced accuracy of the hand-made feature groups, alone and in combination (mean over three rotations of the fold boundaries). | docs/results/stage_ablation.json, scripts/analysis_stage_ablation.py |
 | Figure 6.3 | Processing time of each stage for one image of 224 × 224 pixels on a CPU. | docs/results/stage_examples.json, thesis/scripts/make_charts.py |
 | Table 6.5 | Empirical mode decomposition methods: construction and properties. | src/leukemia_pp/emd.py |
+| Table 7.1 | Iterations of the classification block under the same five contiguous folds (embargo 37); out-of-fold predictions of every image, 95% cluste | results_for_paper/fbptat/cv_summary.json, docs/results/cv_dinobloom_s_frozen_mil.json, results_for_paper/g01_lora_dinobloom_s/cv_summary.json |
 | Equation 7.1 | embargo | derived in the text |
-| Table 7.1 | Number of images in the training, validation and test sets of each fold of the headline model. | docs/results/cv_dinobloom_s_frozen_mil.json |
+| Table 7.2 | Number of images in the training, validation and test sets of each fold of the headline model. | docs/results/cv_dinobloom_s_frozen_mil.json |
 | Equation 7.2 | attn | derived in the text |
 | Equation 7.3 | bag | derived in the text |
-| Table 7.2 | Parameters of the headline model. | docs/results/cv_dinobloom_s_frozen_mil_config.json, src/leukemia_ml/config.py |
+| Table 7.3 | Parameters of the headline model. | docs/results/cv_dinobloom_s_frozen_mil_config.json, src/leukemia_ml/config.py |
 | Equation 7.4 | loss | derived in the text |
 | Equation 7.5 | lr | derived in the text |
 | Equation 7.6 | temp | derived in the text |
 | Equation 7.7 | ece | derived in the text |
 | Equation 7.8 | lora | derived in the text |
-| Table 7.3 | Headline result of the frozen DinoBloom-S encoder with the attention head on isolated, neutralised cell crops. Out-of-fold predictions of th | docs/results/cv_dinobloom_s_frozen_mil.json |
+| Table 7.4 | Headline result of the frozen DinoBloom-S encoder with the attention head on isolated, neutralised cell crops. Out-of-fold predictions of th | docs/results/cv_dinobloom_s_frozen_mil.json |
 | Figure 7.1 | (a) Pooled out-of-fold confusion matrix of the headline model (counts; rows are the true classes). (b) Balanced accuracy of each of the five | docs/results/cv_dinobloom_s_frozen_mil.json, scripts/make_figures.py |
-| Table 7.4 | Per-class measures of the headline model on the pooled out-of-fold predictions (one-vs-rest AUROC and average precision for the probabilitie | docs/results/cv_dinobloom_s_frozen_mil.json, docs/results/curve_summary.json |
+| Table 7.5 | Per-class measures of the headline model on the pooled out-of-fold predictions (one-vs-rest AUROC and average precision for the probabilitie | docs/results/cv_dinobloom_s_frozen_mil.json, docs/results/curve_summary.json |
 | Figure 7.2 | Discrimination of each class from the other three on the pooled out-of-fold predictions. (a) Receiver operating characteristic curves. (b) P | docs/results/curve_summary.json, scripts/make_figures.py |
 | Figure 7.3 | Training of the attention head in each of the five folds. (a) Training loss. (b) Validation balanced accuracy. (c) Learning rate by epoch. | docs/results/cv_run/fold0/train_log.jsonl, scripts/make_figures.py |
 | Figure 7.4 | Calibration of the temperature-scaled probabilities on the pooled out-of-fold predictions. (a) Reliability diagram: observed accuracy agains | docs/results/cv_run/predictions.csv, scripts/make_figures.py |
-| Table 7.5 | Temperature and expected calibration error of each fold before and after temperature scaling. | docs/results/cv_run/fold0/metrics.json (and folds 1 to 4) |
+| Table 7.6 | Temperature and expected calibration error of each fold before and after temperature scaling. | docs/results/cv_run/fold0/metrics.json (and folds 1 to 4) |
 | Figure 7.5 | (a) Accuracy of the headline model by the number of cells found in the image (n is the number of images). (b) Distribution of the largest at | docs/results/cells_summary.json, scripts/make_figures.py |
 | Figure 7.6 | Attention of the headline model for one correctly classified test image of each class (fold 1). Left: the most-attended cell. Right: attenti | docs/results/xai_summary.json, scripts/analysis_xai.py, scripts/crop_xai_fig.py |
 | Figure 7.7 | Two-dimensional t-SNE projection of the image embeddings of the frozen encoder (mean over the cells of an image, after reduction to 50 princ | docs/results/embedding_summary.json, scripts/make_embedding_fig.py |
-| Table 7.6 | Effect of the input representation on balanced accuracy for a frozen DinoBloom-S encoder and a logistic head (five contiguous folds, embargo | docs/results/ablation_sources_contiguous.json |
+| Table 7.7 | Effect of the input representation on balanced accuracy for a frozen DinoBloom-S encoder and a logistic head (five contiguous folds, embargo | docs/results/ablation_sources_contiguous.json |
 | Figure 7.8 | Balanced accuracy of the five input variants A to E with 95% cluster-bootstrap intervals over session groups (contiguous folds, embargo 37). | docs/results/ablation_sources_contiguous.json, scripts/make_figures.py |
-| Table 7.7 | Random-block folds: training images within the purge distance of a test image are removed and compared with the removal of the same number o | docs/results/leakage_analysis.json, scripts/analysis_leakage.py |
-| Table 7.8 | Contiguous folds with an increasing gap between the training images and the test segment, compared with random removal of the same number of | docs/results/leakage_analysis.json, scripts/analysis_leakage.py |
+| Table 7.8 | Random-block folds: training images within the purge distance of a test image are removed and compared with the removal of the same number o | docs/results/leakage_analysis.json, scripts/analysis_leakage.py |
+| Table 7.9 | Contiguous folds with an increasing gap between the training images and the test segment, compared with random removal of the same number of | docs/results/leakage_analysis.json, scripts/analysis_leakage.py |
 | Figure 7.9 | Dependence of accuracy on proximity in capture number. (a) Random-block folds: purging (solid) against random removal (dashed). (b) Contiguo | docs/results/leakage_analysis.json, scripts/make_figures.py |
-| Table 7.9 | Frozen encoder against low-rank adaptation under the same five contiguous folds (embargo 37). | results_for_paper/g01_lora_dinobloom_s/cv_summary.json, docs/results/cv_dinobloom_s_frozen_mil.json |
+| Table 7.10 | Frozen encoder against low-rank adaptation under the same five contiguous folds (embargo 37). | results_for_paper/g01_lora_dinobloom_s/cv_summary.json, docs/results/cv_dinobloom_s_frozen_mil.json |
 | Figure 7.10 | Frozen encoder (headline) against low-rank adaptation (g01). (a) Recall per class. (b) Balanced accuracy of each fold. | results_for_paper/g01_lora_dinobloom_s/cv_summary.json, docs/results/cv_dinobloom_s_frozen_mil.json, thesis/scripts/make_charts.py |
 | Figure 7.11 | Training curves of the low-rank adaptation in the five folds: training loss, validation macro-F1 (star: best epoch) and learning rate. | results_for_paper/g01_lora_dinobloom_s/fold0_train_log.jsonl (folds 0 to 4), scripts/make_ft_figures.py |
 | Figure 7.12 | Pooled out-of-fold confusion matrix of the low-rank adaptation (g01). | results_for_paper/g01_lora_dinobloom_s/cv_summary.json, scripts/make_ft_figures.py |
-| Table 7.10 | First-iteration recurrent model (FBPTT) against back-propagation through time (BPTT) and a logistic head on image-mean features, pooled over | results_for_paper/fbptat/cv_summary.json, docs/results/cv_dinobloom_s_frozen_mil.json |
-| Table 7.11 | Per-fold results of the FBPTT network. The validation macro-F1 is that of the selected order nu, and the other values are those of the test  | results_for_paper/fbptat/cv_summary.json |
-| Table 7.12 | First-iteration FBPTT network against the main attention model on the same images and folds. | results_for_paper/fbptat/compare.json, scripts/make_fbptat_compare.py |
+| Table 7.11 | First-iteration recurrent model (FBPTT) against back-propagation through time (BPTT) and a logistic head on image-mean features, pooled over | results_for_paper/fbptat/cv_summary.json, docs/results/cv_dinobloom_s_frozen_mil.json |
+| Table 7.12 | Per-fold results of the FBPTT network. The validation macro-F1 is that of the selected order nu, and the other values are those of the test  | results_for_paper/fbptat/cv_summary.json |
+| Table 7.13 | First-iteration FBPTT network against the main attention model on the same images and folds. | results_for_paper/fbptat/compare.json, scripts/make_fbptat_compare.py |
 | Figure 7.13 | Pooled out-of-fold confusion matrices on the same images: (a) first-iteration FBPTT network, (b) main attention model. Counts and row percen | results_for_paper/fbptat/fold0_predictions.csv (folds 0 to 4), docs/results/cv_run/fold0/predictions.csv (folds 0 to 4), scripts/make_fbptat_compare.py |
 | Figure 7.14 | (a) One-vs-rest ROC curves per class, (b) recall per class and (c) reliability of the confidence, for the first-iteration network and the ma | results_for_paper/fbptat/*_predictions.csv, docs/results/cv_run/*/predictions.csv, scripts/make_fbptat_compare.py |
 | Figure 7.15 | Training of the first-iteration network in the five folds: (a) training loss and (b) validation macro-F1 of FBPTT (solid) and BPTT (dashed), | results_for_paper/fbptat/fold*_train_log_*.jsonl, scripts/make_fbptat_compare.py |
-| Table 7.13 | Classification approaches: values listed in the project proposal and measured results of this work. | docs/results/stage_ablation.json, docs/results/cv_dinobloom_s_frozen_mil.json, results_for_paper/g01_lora_dinobloom_s/cv_summary.json |
+| Table 7.14 | Exported model files of the first iteration. The validation stretch is used to select the order nu and to fit the temperature; the held-out  | results_for_paper/fbptat/model_files.json, models/fbptat_fbptt.pt, models/fbptat_fbptt_holdout_fold0.pt |
+| Figure 7.16 | Single-image tab of the desktop application of the first iteration, with the held-out fold-0 model: cell outlines, predicted class, probabil | docs/gui_screens/1_single_image.png, fbptat_gui.py |
+| Figure 7.17 | Folder-evaluation tab: the table of predictions with the subset of every image, and the metrics below it, which are reported separately for  | docs/gui_screens/2_evaluate_folder.png, results_for_paper/fbptat/gui_demo.json |
+| Figure 7.18 | Model-information tab: network, training setup, validation and held-out scores, and the cross-validated results of FBPTT, BPTT and the logis | docs/gui_screens/3_model_information.png, results_for_paper/fbptat/model_files.json |
+| Table 7.15 | Classification approaches: values listed in the project proposal and measured results of this work. | docs/results/stage_ablation.json, docs/results/cv_dinobloom_s_frozen_mil.json, results_for_paper/g01_lora_dinobloom_s/cv_summary.json |
 | Table A.1 | Parameters of the preprocessing configuration (section, name and value). | docs/results/dataset_stats.json (pipeline_config), src/leukemia_pp/config.py |
 | Table B.1 | Shortcut audit: balanced accuracy of a random-forest classifier that sees only the named quantity. | docs/results/audit_full_dataset.json |
 | Table C.1 | Images misclassified by the headline model. | docs/results/cv_run/fold0/predictions.csv (folds 0 to 4) |

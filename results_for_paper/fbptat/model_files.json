@@ -1,0 +1,81 @@
+{
+ "fbptat_fbptt": {
+  "file": "models/fbptat_fbptt.pt",
+  "bytes": 90195,
+  "sha256": "602aac0a0732f89708c05813eec3a46680b609af459bb01fa3b7d05e0f5baad0",
+  "holdout_fold": null,
+  "selected": "FBPTT nu=0.9",
+  "nu": 0.9,
+  "temperature": 0.902673690018776,
+  "n_features": 31,
+  "hidden": 32,
+  "epochs": 10,
+  "n_train_images": 2160,
+  "n_val_images": 652,
+  "n_test_images": 0,
+  "val_metrics": {
+   "n": 652,
+   "accuracy": 0.808282208588957,
+   "balanced_accuracy": 0.8286633905255066,
+   "macro_f1": 0.807125525517866,
+   "auroc_ovr": 0.9687952399253845,
+   "ece": 0.04100664147387255,
+   "per_class_recall": [
+    0.9504950495049505,
+    0.934010152284264,
+    0.5233160621761658,
+    0.906832298136646
+   ],
+   "sensitivity": 0.941923774954628,
+   "specificity": 0.9504950495049505
+  },
+  "heldout_metrics": {}
+ },
+ "fbptat_fbptt_holdout_fold0": {
+  "file": "models/fbptat_fbptt_holdout_fold0.pt",
+  "bytes": 91095,
+  "sha256": "9bfac55c3296265cb9c921c1f8d8120a62ddb735872fc263afe253096ed56134",
+  "holdout_fold": 0,
+  "selected": "FBPTT nu=0.5",
+  "nu": 0.5,
+  "temperature": 0.5572927115556222,
+  "n_features": 31,
+  "hidden": 32,
+  "epochs": 10,
+  "n_train_images": 1508,
+  "n_val_images": 652,
+  "n_test_images": 652,
+  "val_metrics": {
+   "n": 652,
+   "accuracy": 0.9447852760736196,
+   "balanced_accuracy": 0.9403736648884484,
+   "macro_f1": 0.9410214859654995,
+   "auroc_ovr": 0.9912163615226746,
+   "ece": 0.01778023086625377,
+   "per_class_recall": [
+    0.8910891089108911,
+    0.9035532994923858,
+    0.9792746113989638,
+    0.9875776397515528
+   ],
+   "sensitivity": 0.9872958257713249,
+   "specificity": 0.8910891089108911
+  },
+  "heldout_metrics": {
+   "n": 652,
+   "accuracy": 0.754601226993865,
+   "balanced_accuracy": 0.779734268240037,
+   "macro_f1": 0.7428655589604837,
+   "auroc_ovr": 0.9579424262046814,
+   "ece": 0.13882290411946235,
+   "per_class_recall": [
+    0.9207920792079208,
+    0.9441624365482234,
+    0.3471502590673575,
+    0.906832298136646
+   ],
+   "sensitivity": 0.9382940108892922,
+   "specificity": 0.9207920792079208
+  }
+ }
+}

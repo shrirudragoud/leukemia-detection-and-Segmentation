@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 
-from data import load, ABL, CELLS, CL, CURVE, CV, CVCFG, DS, EMB, FB, FOLD, G01, G01CFG, LEAK, TEST, XAI, ci, f1, f2, f3, pct
+from data import MODELCARD, GUIDEMO, load, ABL, CELLS, CL, CURVE, CV, CVCFG, DS, EMB, FB, FOLD, G01, G01CFG, LEAK, TEST, XAI, ci, f1, f2, f3, pct
 
 FIG = "paper/figures/"
 THS = "thesis/figures/"
@@ -49,9 +49,22 @@ def ch7(d):
         "relation to the disease [@geirhos2020; @degrave2021]. Blocked cross-validation is the recognised remedy where observations are dependent [@roberts2017], and a leakage-aware benchmark has "
         "been reported for leukemia detection [@albzour2026]. For the dataset used here, no patient identifiers are available, so the group structure has to be inferred.")
     d.p("In this chapter, we report an attention-based classifier on frozen DinoBloom-S features of isolated cells, evaluated with contiguous session-aware folds that carry an embargo, together with a shortcut audit, "
-        "a calibration of the output probabilities and a comparison with an adapted encoder. A recurrent network of the FBPTAT type was implemented afterwards as a first-iteration model, trained on a CPU, and it is reported in a separate section of the results for comparison. It is not the main model of the work.")
+        "a calibration of the output probabilities and a comparison with an adapted encoder. A recurrent network of the FBPTAT type is reported as the first iteration of the classifier: it was trained on a CPU with a short budget on hand-made cell features, and its images, results and desktop application are given in separate sections and compared with the main model. The attention-based classifier is the current iteration and the main model of the work.")
 
     # ------------------------------------------------------------------ 7.2
+    d.sub("Iterations of the classification block")
+    d.p("The classification block of Figure {F:blocks} was realised in two forms, and both are reported with their own results. The first iteration is the recurrent network of the project proposal, trained with Fractional Back-Propagation Through Time (FBPTT) on a CPU with a short budget, on 31 hand-made features of every cell. "
+        "It works, but it has measurable weaknesses, which are described with its images and tables in the section on the first-iteration recurrent model: a weak Pre class, a large spread between the folds, a result that does not depend on the fractional step, and no explanation of its decisions. "
+        "The current iteration, the main model of this work, replaces the hand-made features by the embeddings of a frozen encoder that was pre-trained on blood-cell images, and replaces the sequence of cells by attention over the cells. Table {T:iterations} places the models side by side under the same folds. "
+        "The order of the table is the order of presentation, from the simpler model to the current one; the table does not state when each model was trained.")
+    d.tab("iterations", "Iterations of the classification block under the same five contiguous folds (embargo 37); out-of-fold predictions of every image, 95% cluster-bootstrap confidence intervals over groups.",
+          ["Iteration", "Input", "Training", "Balanced accuracy", "95% confidence interval", "Macro-F1", "Area under the ROC curve"],
+          [["First: recurrent network (FBPTT)", "31 hand-made features per cell", f"CPU, {FB['fit_config']['epochs']} epochs, one seed, {FB['seconds']:.0f} s in total", f3(FB["pooled"]["balanced_accuracy"]), ci(FB["pooled_ci"]["balanced_accuracy"]), f3(FB["pooled"]["macro_f1"]), f3(FB["pooled"]["auroc_ovr"])],
+           ["Current (main): frozen DinoBloom-S, attention head", "cell crops, frozen 384-dimensional embeddings", f"CPU, up to 30 epochs per fold, {secs / 60:.0f} min in total", f3(pool["balanced_accuracy"]), ci(pci["balanced_accuracy"]), f3(pool["macro_f1"]), f3(pool["auroc_ovr"])],
+           ["Variant: low-rank adaptation of the encoder (g01)", "cell crops, adapted encoder", f"GPU, {sum(q['seconds'] for q in G01['per_fold']) / 60:.0f} min in total", f3(g_pool["balanced_accuracy"]), ci(G01["pooled_ci"]["balanced_accuracy"]), f3(g_pool["macro_f1"]), f3(g_pool["auroc_ovr"])]],
+          widths=[3.3, 2.7, 2.7, 1.8, 2.1, 1.5, 2.1], align=["left", "left", "left"] + ["center"] * 4,
+          src=["results_for_paper/fbptat/cv_summary.json", "docs/results/cv_dinobloom_s_frozen_mil.json", "results_for_paper/g01_lora_dinobloom_s/cv_summary.json"])
+
     d.sec("Design and operation")
     d.sub("Session groups and folds")
     d.p("The images of each class are numbered in the order of capture. Images with adjacent numbers have more similar backgrounds than random pairs of the same class (Chapter 3), so they probably originate from the same slide "
@@ -327,6 +340,33 @@ def ch7(d):
     d.p("In summary, the first-iteration FBPTAT network is a working and reproducible baseline for the recurrent model of the proposal, and it is clearly below the main model in accuracy. "
         "Whether a longer training, more seeds, a wider range of nu, or the exact published update rule would change this was not tested. The folds, the features and the image set are those of the main model, but the preprocessing was run again for this experiment on a CPU, and the features are those of that run.")
 
+    mc_all, mc_ho, gd = MODELCARD["fbptat_fbptt"], MODELCARD["fbptat_fbptt_holdout_fold0"], GUIDEMO
+    d.sec("Model file and desktop application of the first iteration")
+    d.p("The first-iteration network was exported as a model file and wrapped in a small desktop program, so that images can be classified and evaluated without the training environment. "
+        "A model file is a single file of about 90 kilobytes that holds the weights of the network, the feature scaler, the names and the order of the 31 features, the temperature, the configuration and the stain reference of the preprocessing run, "
+        "the lists of the images that were used for training, validation and test, and the cross-validated results of the method. With it, a raw image is processed by the complete chain, from the stain normalisation, the HDS edge response and the segmentation to the features of the cells, and is then classified. "
+        f"Two files were exported (Table {{T:modelfiles}}). The first is trained on all images except one validation stretch and is the one to use. The second is trained exactly like fold 0 of the cross-validation, so that its {mc_ho['n_test_images']} test images were never used and the program can evaluate it fairly.")
+    d.tab("modelfiles", "Exported model files of the first iteration. The validation stretch is used to select the order nu and to fit the temperature; the held-out test images were scored once.",
+          ["Model file", "Selected order", "Images (train / validation / test)", "Validation balanced accuracy", "Held-out test balanced accuracy", "Held-out macro-F1", "Held-out area under the ROC curve"],
+          [["fbptat_fbptt.pt (all images but one validation stretch)", f"nu = {mc_all['nu']}", f"{mc_all['n_train_images']} / {mc_all['n_val_images']} / {mc_all['n_test_images']}", f3(mc_all["val_metrics"]["balanced_accuracy"]), "none", "none", "none"],
+           ["fbptat_fbptt_holdout_fold0.pt (protocol of fold 0)", f"nu = {mc_ho['nu']}", f"{mc_ho['n_train_images']} / {mc_ho['n_val_images']} / {mc_ho['n_test_images']}", f3(mc_ho["val_metrics"]["balanced_accuracy"]), f3(mc_ho["heldout_metrics"]["balanced_accuracy"]), f3(mc_ho["heldout_metrics"]["macro_f1"]), f3(mc_ho["heldout_metrics"]["auroc_ovr"])]],
+          widths=[3.9, 1.6, 2.3, 2.0, 2.1, 1.6, 2.1], align=["left"] + ["center"] * 6, src=["results_for_paper/fbptat/model_files.json", "models/fbptat_fbptt.pt", "models/fbptat_fbptt_holdout_fold0.pt"])
+    d.p(f"The held-out model reproduces fold 0 of the cross-validation exactly (balanced accuracy {f3(mc_ho['heldout_metrics']['balanced_accuracy'])}, as in Table {{T:fbptat_folds}}). Fold 0 is the weakest fold, so the held-out score of this file is lower than the pooled score of the cross-validation, and the validation stretch, on which the order nu was selected, gave {f3(mc_ho['val_metrics']['balanced_accuracy'])} for this file, which shows again that the validation score is not a reliable guide to the test score. "
+        f"The file of all images has no test images, and the pooled cross-validated result in Table {{T:fbptat}} is the estimate to use for it. The classification of {gd['raw_image_check']['n']} raw images of fold 0 through the model file gave the same class as the stored cross-validation predictions in {gd['raw_image_check']['same_class']} cases, with a largest difference of the probabilities of {gd['raw_image_check']['max_prob_difference']:.0e}, which verifies that the chain of the program reproduces the chain of the experiment.")
+    d.p("The program has three tabs. On the first (Figure {F:gui_single}), an image is opened and shown with the outlines of the cells that were found; the program gives the class, the probability of each class, the number of cells, and the subset of the image: whether it was in the training set of the loaded model, in the validation stretch, a held-out test image, or not in the dataset. "
+        "On the second (Figure {F:gui_eval}), a folder of images is evaluated; the class is read from the sub-folder name, the program lists every prediction and reports accuracy, balanced accuracy, macro-F1, the recall of each class and the confusion matrix, separately for training images, which are optimistic, and for held-out images, and it exports the table as a file and the confusion matrix as an image. "
+        "The third (Figure {F:gui_info}) lists the setup of the model and the cross-validated results of the method.")
+    d.fig("gui_single", "docs/gui_screens/1_single_image.png", "Single-image tab of the desktop application of the first iteration, with the held-out fold-0 model: cell outlines, predicted class, probabilities of the four classes and the subset of the image.", 11.0,
+          src=["docs/gui_screens/1_single_image.png", "fbptat_gui.py"])
+    d.fig("gui_eval", "docs/gui_screens/2_evaluate_folder.png", "Folder-evaluation tab: the table of predictions with the subset of every image, and the metrics below it, which are reported separately for training and held-out images.", 12.5,
+          src=["docs/gui_screens/2_evaluate_folder.png", "results_for_paper/fbptat/gui_demo.json"])
+    d.fig("gui_info", "docs/gui_screens/3_model_information.png", "Model-information tab: network, training setup, validation and held-out scores, and the cross-validated results of FBPTT, BPTT and the logistic head.", 12.5,
+          src=["docs/gui_screens/3_model_information.png", "results_for_paper/fbptat/model_files.json"])
+    gt, gr = gd["test"], gd["train"]
+    d.p(f"The demonstration in Figure {{F:gui_eval}} used {gd['n']} images, {gt['n']} held-out test images and {gr['n']} training images of the fold-0 model that were drawn with a fixed random seed. The balanced accuracy is {f3(gt['balanced_accuracy'])} on the held-out images and {f3(gr['balanced_accuracy'])} on the training images. "
+        "With 24 images per subset, these numbers have a wide uncertainty and are not a result of the work; they show why the program reports the subsets separately, since a score on images that the model has seen overstates its performance. "
+        "The installation and the use of the program are described in Appendix D. The program is a research prototype and not a medical device, and the main model of the project and its separately developed interface are not affected by it.")
+
     # ------------------------------------------------------------------ 7.4
     d.sec("Implementation and measurement")
     d.p("The classifier is implemented in Python with PyTorch [@paszke2019] and the model library timm [@wightman2019]; the optimiser is AdamW [@loshchilov2019], which decouples the weight decay from the gradient update of Adam [@kingma2015], "
@@ -334,7 +374,7 @@ def ch7(d):
         f"computed once: the five folds together took {secs / 60:.0f} minutes ({per_fold_min} minutes per fold). The low-rank adaptation ran on a GPU session of the Kaggle platform with mixed precision "
         f"and took {sum(p['seconds'] for p in G01['per_fold']) / 60:.0f} minutes for the five folds. The software is covered by {TEST['passed']} automated tests, which passed with {TEST['failed']} failures; they include a test that an interrupted and resumed training of the frozen model is identical to an uninterrupted one.")
     d.p("Single images can be classified through a command-line interface that runs the complete chain, from the raw image to the class, the probability of each class, the probability of a malignant class and the attention weight of each cell. "
-        "It requires the stored weights of the head and the weight file of DinoBloom-S. The graphical user interface of the project (block 7 of Figure {F:blocks}) was developed separately and is not described here; it presents "
+        "It requires the stored weights of the head and the weight file of DinoBloom-S. The graphical user interface of the project (block 7 of Figure {F:blocks}) was developed separately and is not described here (the desktop application of the first-iteration model is described in the preceding section); it presents "
         "the result of the same chain to the user, and this document describes the quantities that the chain provides. The system is a research prototype and not a medical device.")
     d.p(f"The measured behaviour agrees with the design in two respects. The calibration error falls as expected after temperature scaling ({f3(CV['per_fold_mean']['ece'])} to {f3(cal_mean)}), and the isolation of the cells removes the background shortcut that the audit "
         "of Chapter 5 detected. The measured accuracy cannot be compared with a simulation, because there is none; it is bounded by the limits of the evaluation, which are stated in Section 7.5.")

@@ -32,4 +32,6 @@
 | docs/results/xai_summary.json | Chapter 7 | 8 |
 | results_for_paper/fbptat/compare.json | Chapter 7 | 42 |
 | results_for_paper/fbptat/cv_summary.json | Chapter 7, Chapter 8, Front matter | 136 |
+| results_for_paper/fbptat/gui_demo.json | Chapter 7 | 8 |
+| results_for_paper/fbptat/model_files.json | Chapter 7 | 13 |
 | results_for_paper/g01_lora_dinobloom_s/cv_summary.json | Chapter 7, Chapter 8 | 25 |

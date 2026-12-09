@@ -65,6 +65,8 @@ def load(rel: str):
 R = "docs/results/"
 CV = load(R + "cv_dinobloom_s_frozen_mil.json")
 FB = load("results_for_paper/fbptat/cv_summary.json")
+MODELCARD = load("results_for_paper/fbptat/model_files.json")
+GUIDEMO = load("results_for_paper/fbptat/gui_demo.json")
 ABL = load(R + "ablation_sources_contiguous.json")
 LEAK = load(R + "leakage_analysis.json")
 AUD = load(R + "audit_full_dataset.json")

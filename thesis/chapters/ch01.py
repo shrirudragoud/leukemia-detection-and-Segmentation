@@ -54,7 +54,7 @@ def ch1(d):
         "For evaluation, random assignment of image blocks to folds was compared with contiguous session-aware folds with an embargo, and the input of the classifier was varied between the isolated cells and the complete image.")
     d.p(f"The experimental setup includes {DS['n_images']} images of a public dataset, a processing chain written in Python with scikit-image, OpenCV and SciPy, a classifier written with PyTorch and timm, and statistical analysis with scikit-learn. "
         "The frozen-encoder experiments ran on a central processing unit (CPU), and the adaptation of the encoder ran on a graphics processing unit (GPU) session of the Kaggle platform. All numbers reported in this document were read from result files of the project, and the code is released with them. "
-        "The recurrent network of the project proposal, trained with Fractional Back-Propagation Through Adaptive Time (FBPTAT), was implemented later as a first-iteration model that was trained on a CPU and is reported in Chapter 7 for comparison, "
+        "The recurrent network of the project proposal, trained with Fractional Back-Propagation Through Adaptive Time (FBPTAT), is reported in Chapter 7 as the first iteration of the classification block, a model trained on a CPU with a short budget on hand-made cell features, together with the main model, which is the current iteration, "
         "whereas block 5 of the main system is realised with the attention-based classifier on frozen foundation-model features, which remains the main model. "
         "The graphical user interface (GUI) of block 7 was developed separately and is outside the scope of this document.")
 
